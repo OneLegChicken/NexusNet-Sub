@@ -206,10 +206,13 @@ function qr(txt){const svg=qrSvg(txt);if(!svg){toast("QR: too long");return}wind
 function closeQr(){$("md").classList.remove("open")}
 
 function importHref(app){
-  // Happ reads the nested HTTP(S) URL verbatim. Other clients use encoded placeholders.
   const encodedUrl=encodeURIComponent(subUrl);
-  const values={R:subUrl,U:encodedUrl,E:encodedUrl,T:encodeURIComponent(subTitle)};
-  return app.s.replace(/\{([RUET])\}/g,(_,key)=>values[key]);
+  // Hiddify interprets an outer url= parameter as the entire subscription URL.
+  const template=app.queryFallback&&new URLSearchParams(subUrl.match(/^[^?#]*\?([^#]*)/)?.[1]).has("url")
+    ?app.queryFallback:app.s;
+  // v2rayNG decodes the query parameter, then URL-decodes it again.
+  const values={R:subUrl,E:encodedUrl,D:encodeURIComponent(encodedUrl),T:encodeURIComponent(subTitle)};
+  return template.replace(/\{([REDT])\}/g,(_,key)=>values[key]);
 }
 function renderQi(){
   const cur=plat();

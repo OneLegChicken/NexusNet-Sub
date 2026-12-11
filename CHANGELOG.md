@@ -1,6 +1,9 @@
 [Uploading CHANGELOG.md…]()
 # Changelog
 
+## 3.5.5
+- Correct subscription import links for v2rayNG, Hiddify, and V2Box in both templates.
+
 ## 3.5.4
 - Fix Happ one-tap imports by passing the subscription URL directly in both templates.
 
