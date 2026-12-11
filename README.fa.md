@@ -7,7 +7,7 @@
 
 **صفحه‌ی اشتراک شیک، سریع و بدون CDN برای [3x-ui (ثنایی)](https://github.com/MHSanaei/3x-ui) و [PasarGuard (پاسارگارد)](https://github.com/PasarGuard/panel)**
 
-![version](https://img.shields.io/badge/version-3.5.0-22d3ee?style=for-the-badge&labelColor=0b1220)
+![version](https://img.shields.io/badge/version-3.5.1-22d3ee?style=for-the-badge&labelColor=0b1220)
 ![panels](https://img.shields.io/badge/3x--ui%20%C2%B7%20PasarGuard-supported-2563eb?style=for-the-badge&labelColor=0b1220)
 ![cdn](https://img.shields.io/badge/CDN-none-10b981?style=for-the-badge&labelColor=0b1220)
 ![size](https://img.shields.io/badge/single%20file-~100%20KB-f59e0b?style=for-the-badge&labelColor=0b1220)
@@ -30,7 +30,7 @@
 | ⏱ **شمارش معکوس زنده** | روز · ساعت · دقیقه · ثانیه، همین الان در حال شمارش. تاریخ شمسی. و یک جمله‌ی ساده مثل «فقط ۵ روز تا پایان اشتراک» یا «۷۵٪ از حجمت باقی مانده». |
 | ⚡ **افزودن با یک لمس** | پلتفرم (اندروید، iOS، ویندوز، مک، لینوکس) رو تشخیص می‌ده و برنامه‌ی مناسب (Happ، Hiddify، V2Box، v2rayNG) رو اول نشون می‌ده. برای هر برنامه دکمه‌ی **نصب** و **افزودن** داره. |
 | 📱 **اول موبایل** | تم روشن / تیره / خودکار، فارسی و انگلیسی، رعایت reduced-motion، زوم باز، دکمه‌های آیکونی برچسب دارن. از عرض ۳۶۰ پیکسل به بالا تست شده. |
-| 🔌 **کاملاً آفلاین** | بدون گوگل‌فونت، بدون Font Awesome از CDN، بدون QR از CDN. آیکون‌ها SVG داخل فایل، سازنده‌ی QR داخل فایل، فونت سیستم. هیچ درخواست شخص ثالثی ارسال نمی‌شه (فقط آدرس لوگویی که خودت بذاری). |
+| 🔌 **کاملاً آفلاین** | بدون گوگل‌فونت، بدون Font Awesome از CDN، بدون QR از CDN. آیکون‌ها SVG داخل فایل، سازنده‌ی QR داخل فایل، فونت سیستم. لوگوی اختیاری فقط از مبدأ خود صفحهٔ اشتراک بارگیری می‌شود. |
 | 🖥 **مدیر ترمینال** | با `nxt-sub` نصب، آپدیت، برگشت به نسخه‌ی قبل و برندینگ (عنوان، بات، پشتیبانی، تمدید، کانال، اطلاعیه، رنگ، لوگو…) بدون دست زدن به فایل. |
 | 🔒 **امن** | همه‌ی متن‌ها escape می‌شن، آدرس‌ها اعتبارسنجی می‌شن، تنظیمات با JSON تزریق می‌شن (هیچ‌وقت به‌عنوان کد اجرا نمی‌شن)، دانلودها با checksum چک می‌شن و هر تغییر بکاپ می‌گیره. |
 
@@ -52,34 +52,16 @@
 
 ## 🚀 نصب
 
-> پیش‌نیاز: لینوکس، دسترسی **root**، `bash`، `curl` یا `wget`، و پنل 3x-ui و/یا PasarGuard که از قبل نصب و در حال اجراست.
+> پیش‌نیازها شامل لینوکس، Bash، ابزار sha256sum، دسترسی root برای نصب و یک پنل 3x-ui یا پاسارگارد است. برای دانلود از راه دور به curl یا wget هم نیاز دارید.
+
+[مخزن OneLegChicken](https://github.com/OneLegChicken/NexusNet-Sub) را با حساب عادی کلون کنید و روی شناسهٔ کامل کامیتی که بررسی کرده‌اید بروید. دستورهای زیر را از همان پوشه اجرا کنید.
 
 </div>
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/SiNaKeEn/NexusNet-Sub/Themes/install.sh)
-```
-
-<div dir="rtl">
-
-این دستور `nxt-sub` رو نصب می‌کنه و منوش رو باز می‌کنه. دفعه‌ی بعد فقط بزن:
-
-</div>
-
-```bash
-sudo nxt-sub
-```
-
-<div dir="rtl">
-
-بدون منو:
-
-</div>
-
-```bash
-sudo nxt-sub install xui      # 3x-ui (ثنایی)
-sudo nxt-sub install pg       # پاسارگارد
-sudo nxt-sub install both     # هر دو
+sudo bash ./install.sh
+sudo nxt-sub install xui --file ./xui-nexusnet.html          # 3x-ui
+sudo nxt-sub install pg --file ./pasarguard-nexusnet.html    # PasarGuard
 ```
 
 <div dir="rtl">
@@ -96,20 +78,18 @@ sudo nxt-sub install both     # هر دو
 فایل `subscription/index.html` رو توی `CUSTOM_TEMPLATES_DIRECTORY` (پیش‌فرض `/var/lib/pasarguard/templates`) می‌نویسه، اگه این متغیر توی `/opt/pasarguard/.env` نباشه اضافه‌اش می‌کنه، **پوشه‌ی قالبی که از قبل استفاده می‌کنی رو هیچ‌وقت عوض نمی‌کنه**، و اگه `SUBSCRIPTION_PAGE_TEMPLATE` جای دیگه‌ای اشاره کنه پیشنهاد می‌ده درستش کنه.
 </details>
 
-</div>
+### دانلود و به‌روزرسانی
 
-<details dir="rtl">
-<summary><b>آفلاین / آینه / نسخه‌ی ثابت</b></summary>
+شناسهٔ کامل ۴۰ کاراکتری یک کامیت بررسی‌شده در [همین مخزن](https://github.com/OneLegChicken/NexusNet-Sub) را وارد کنید. دانلود از طریق نام شاخه، تگ یا میزبان دیگر پشتیبانی نمی‌شود. اگر فایل یا مقدار SHA-256 آن در دسترس نباشد یا بررسی ناموفق باشد، عملیات متوقف می‌شود.
 
 ```bash
-sudo nxt-sub install xui --file ./xui-nexusnet.html     # بدون نیاز به اینترنت
-NXT_BASE=https://your-mirror.example/NexusNet-Sub sudo -E nxt-sub install both
-sudo nxt-sub install both --ref v3.5.0                   # ثابت کردن تگ/کامیت
+commit=$(git rev-parse HEAD)
+sudo nxt-sub install both --ref "$commit"
+sudo nxt-sub update --ref "$commit"
+sudo nxt-sub --ref "$commit"
 ```
 
-</details>
-
-<div dir="rtl">
+برای ارتقای نصب قبلی، یک بار نصب‌کنندهٔ محلی جدید را اجرا کنید. تنظیمات قبلی به‌صورت داده خوانده می‌شوند. لوگوی اختیاری را روی همان مبدأ صفحهٔ اشتراک میزبانی کنید، مثلاً در مسیر /logo.png.
 
 ---
 
@@ -151,7 +131,7 @@ sudo nxt-sub install both --ref v3.5.0                   # ثابت کردن ت�
 | `notice` | `امشب ساعت ۲ تعمیرات` | بنر بالای همه‌ی صفحه‌ها |
 | `footer` | `© MyBrand` | یک خط کوچک پایین صفحه |
 | `accent` | `#22d3ee` | رنگ برند (وقتی مشکل باشه صفحه باز هم قرمز می‌شه) |
-| `logo` | `https://…/logo.png` | لوگوی مربعی کنار عنوان |
+| `logo` | `/logo.png` | لوگوی مربعی کنار عنوان |
 | `lang` | `fa` · `en` | زبان پیش‌فرض برای بازدیدکننده‌ی جدید |
 | `theme` | `auto` · `dark` · `light` | تم پیش‌فرض برای بازدیدکننده‌ی جدید |
 | `pgcells` | `xui` · `simple` | کادرهای آمار پاسارگارد (پایین‌تر) |
@@ -179,7 +159,6 @@ sudo nxt-sub set accent "#a855f7"
 | حالت دیگه | – | `pgcells=simple`: مصرف‌شده · باقی‌مانده · ٪ مصرف · ٪ مانده |
 | وضعیت | فعال / انقضا / حجم | وضعیت واقعی (`active`، `limited`، `expired`، `disabled`، `on_hold`) |
 
-> **عددها توی پاسارگارد درست نیستن؟** آخر لینک اشتراک `#debug` بذار (`https://host/sub/TOKEN#debug`) تا مقادیر خامی که پاسارگارد فرستاده رو ببینی.
 
 ---
 

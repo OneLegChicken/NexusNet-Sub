@@ -1,0 +1,5 @@
+/install.sh text eol=lf
+/nxt-sub text eol=lf
+/pasarguard-nexusnet.html text eol=lf
+/xui-nexusnet.html text eol=lf
+/SHA256SUMS text eol=lf

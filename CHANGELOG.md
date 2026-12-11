@@ -1,6 +1,11 @@
 [Uploading CHANGELOG.md…]()
 # Changelog
 
+## 3.5.1
+- Install the manager from a reviewed local checkout. Remote theme installs and manager updates require a full commit SHA from the OneLegChicken fork and a matching SHA-256 checksum.
+- Read existing settings without running them as shell code.
+- Suppress referrers, restrict logos to the subscription origin, and remove the raw debug view.
+
 ## 3.5.0
 - **PasarGuard now uses the same four stat labels as 3x-ui** (Downloaded · Uploaded · Used · Remaining). PasarGuard only reports one total, so *Downloaded* shows the total and *Uploaded* shows `—`; `pgcells=simple` gives Used · Remaining · Used % · Remaining %.
 - **`nxt-sub` rewritten**: dashboard with panel status, settings editor for every text/link (title, bot, support, renew, channel, notice, footer, accent, logo, default language/theme, PasarGuard cells) with validation and instant apply, backups browser, uninstall, `doctor` + `fix`, non-interactive `set/get/config/apply`.
