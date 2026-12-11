@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # NexusNet Sub Manager — install, brand and maintain the NexusNet subscription themes
-# for 3x-ui (Sanaei) and PasarGuard.   https://github.com/SiNaKeEn/NexusNet-Sub
+# for 3x-ui (Sanaei) and PasarGuard.   https://github.com/OneLegChicken/NexusNet-Sub
 set -uo pipefail
-VERSION="3.5.0"
-REF="${NXT_REF:-Themes}"
-BASE="${NXT_BASE:-https://raw.githubusercontent.com/SiNaKeEn/NexusNet-Sub/${REF}}"
+VERSION="3.5.1"
+REF="${NXT_REF:-}"
+BASE=""
 
 XUI_DIR="${NXT_XUI_DIR:-/etc/x-ui/sub}";          XUI_FILE="${XUI_DIR}/sub.html"
 PG_ENV="${PG_ENV:-/opt/pasarguard/.env}";          PG_DEFAULT_TPL="${NXT_PG_TPL:-/var/lib/pasarguard/templates}"
@@ -57,29 +57,96 @@ declare -A DESC=(
   [notice]="Banner shown on top of every page (e.g. maintenance notice)"
   [footer]="Small line at the bottom (e.g. © YourBrand)"
   [accent]="Main brand color as #RRGGBB (the page still turns red when the service has a problem)"
-  [logo]="https:// image (PNG/SVG/WebP, square) shown next to the title"
+  [logo]="Same-origin image path or HTTPS URL (PNG/SVG/WebP)"
   [lang]="Language for first-time visitors: fa or en (visitors can still switch)"
   [theme]="First-visit theme: auto (follow phone), dark or light"
   [pgcells]="xui = same four labels as 3x-ui (PasarGuard sends one total number) · simple = Used / Left / Used% / Left%")
 
 reset_cfg_vars(){ PROFILE_TITLE=""; TELEGRAM_BOT=""; SUPPORT_URL=""; RENEW_URL=""; CHANNEL_URL=""; NOTICE=""; FOOTER=""
   ACCENT=""; LOGO_URL=""; LANG_DEFAULT="fa"; THEME_DEFAULT="auto"; PG_CELLS="xui"; }
-load_cfg(){ reset_cfg_vars
-  # shellcheck disable=SC1090
-  [[ -f "$CFG_FILE" ]] && source "$CFG_FILE" 2>/dev/null
-  [[ "$LANG_DEFAULT" =~ ^(fa|en)$ ]] || LANG_DEFAULT="fa"
-  [[ "$THEME_DEFAULT" =~ ^(auto|dark|light)$ ]] || THEME_DEFAULT="auto"
-  [[ "$PG_CELLS" =~ ^(xui|simple)$ ]] || PG_CELLS="xui"; return 0; }
-save_cfg(){ mkdir -p "$CFG_DIR"; local k old; old="$(umask)"; umask 077
-  { echo "# nxt-sub ${VERSION} — managed by nxt-sub, edit with: sudo nxt-sub"
-    for k in "${KEYS[@]}"; do printf '%s=%q\n' "${VAR[$k]}" "${!VAR[$k]}"; done; } > "$CFG_FILE"
-  chmod 600 "$CFG_FILE"; umask "$old"; }
+# Decode the assignments produced by Bash printf %q without evaluating them.
+decode_setting(){
+  local raw="$1" escape ansi=0
+  local ansi_escape="^([0-7]{1,3}|[abEefnrtv]|x[0-9a-fA-F]{1,2}|u[0-9a-fA-F]{1,4}|U[0-9a-fA-F]{1,8})"
+  decoded=""
+  [[ "$raw" == "''" ]] && return 0
+  if [[ "$raw" == $\'*\' ]]; then
+    raw="${raw:2:${#raw}-3}"
+    ansi=1
+  fi
+  while [[ -n "$raw" ]]; do
+    if [[ "${raw:0:1}" != '\' ]]; then
+      decoded+="${raw:0:1}"
+      raw="${raw:1}"
+      continue
+    fi
+    raw="${raw:1}"
+    [[ -n "$raw" ]] || return 1
+    if (( ansi )) && [[ "$raw" =~ $ansi_escape ]]; then
+      escape="${BASH_REMATCH[1]}"
+      printf -v escape '%b' '\'"$escape"
+      decoded+="$escape"
+      raw="${raw:${#BASH_REMATCH[1]}}"
+    else
+      decoded+="${raw:0:1}"
+      raw="${raw:1}"
+    fi
+  done
+}
+
+trusted_config_path(){
+  local path="$1" mode
+  [[ ! -L "$path" ]] || die "refusing symlink: $path"
+  [[ -e "$path" ]] || return 0
+  [[ -O "$path" ]] || die "root must own $path"
+  mode="$(stat -c %a -- "$path")" || die "cannot check permissions on $path"
+  (( (8#$mode & 022) == 0 )) || die "group and other users must not be able to write to $path"
+}
+
+load_cfg(){
+  local line name value decoded key
+  reset_cfg_vars
+  if (( EUID == 0 )); then trusted_config_path "$CFG_DIR"; trusted_config_path "$CFG_FILE"; fi
+  [[ -f "$CFG_FILE" && -r "$CFG_FILE" ]] || return 0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ "$line" == *=* ]] || continue
+    name="${line%%=*}"
+    value="${line#*=}"
+    for key in "${KEYS[@]}"; do
+      [[ "$name" == "${VAR[$key]}" ]] || continue
+      if decode_setting "$value" && check_val "$key" "$decoded"; then
+        printf -v "$name" '%s' "$decoded"
+      fi
+      break
+    done
+  done < "$CFG_FILE"
+}
+
+save_cfg(){
+  local key tmp
+  trusted_config_path "$CFG_DIR"
+  trusted_config_path "$CFG_FILE"
+  mkdir -p -m 755 -- "$CFG_DIR" || die "cannot create $CFG_DIR"
+  tmp="$(mktemp -- "$CFG_DIR/.config.XXXXXX")" || die "cannot create settings file"
+  if ! {
+    printf '# nxt-sub %s — managed by nxt-sub\n' "$VERSION"
+    for key in "${KEYS[@]}"; do printf '%s=%q\n' "${VAR[$key]}" "${!VAR[$key]}"; done
+  } > "$tmp" || ! mv -fT -- "$tmp" "$CFG_FILE"; then
+    rm -f -- "$tmp"
+    die "could not save $CFG_FILE"
+  fi
+}
 
 url_ok(){ [[ -z "$1" || "$1" =~ ^(https?|tg)://[^[:space:]\"\<\>\\]+$ ]]; }
+logo_ok(){
+  local path_pattern='^/([^/[:space:]"<>\\][^[:space:]"<>\\]*)?$'
+  local https_pattern='^https://[^[:space:]"<>\\]+$'
+  [[ -z "$1" || "$1" =~ $path_pattern || "$1" =~ $https_pattern ]]
+}
 check_val(){ local k="$1" v="$2"
   case "$k" in
     support|renew|channel) url_ok "$v" || { warn "must start with https://, http:// or tg://  (no spaces)"; return 1; };;
-    logo)    [[ -z "$v" || "$v" =~ ^https://[^[:space:]\"\<\>\\]+$ ]] || { warn "logo must be an https:// URL"; return 1; };;
+    logo)    logo_ok "$v" || { warn "logo must be a site-relative path or a same-origin HTTPS URL"; return 1; };;
     accent)  [[ -z "$v" || "$v" =~ ^#[0-9a-fA-F]{6}$ ]] || { warn "use #RRGGBB, e.g. #22d3ee"; return 1; };;
     bot)     [[ -z "$v" || "$v" =~ ^@?[A-Za-z0-9_]{3,64}$ ]] || { warn "bot username: letters/digits/_ (3-64), e.g. @MyBot"; return 1; };;
     lang)    [[ "$v" =~ ^(fa|en)$ ]] || { warn "use fa or en"; return 1; };;
@@ -90,15 +157,26 @@ check_val(){ local k="$1" v="$2"
   esac
   [[ "$v" != *$'\n'* ]] || { warn "single line only"; return 1; }; return 0; }
 
-json_str(){ local s="$1"; s="${s//\\/\\\\}"; s="${s//\"/\\\"}"; s="${s//$'\n'/ }"; s="${s//$'\r'/}"; s="${s//$'\t'/ }"
-  s="${s//</\\u003c}"; s="${s//>/\\u003e}"; s="${s//&/\\u0026}"; printf '"%s"' "$s"; }
+json_str(){
+  local s="$1" code char hex escaped
+  s="${s//\\/\\\\}"; s="${s//\"/\\\"}"
+  s="${s//</\\u003c}"; s="${s//>/\\u003e}"; s="${s//&/\\u0026}"
+  for (( code=1; code<32; code++ )); do
+    printf -v hex '%02x' "$code"
+    printf -v char '%b' "\\x$hex"
+    escaped="\\u00$hex"
+    s="${s//"$char"/"$escaped"}"
+  done
+  printf '"%s"' "$s"
+}
+
 swatch(){ [[ -n "$M" && "$1" =~ ^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$ ]] && printf '\033[48;2;%d;%d;%dm  \033[0m ' "0x${BASH_REMATCH[1]}" "0x${BASH_REMATCH[2]}" "0x${BASH_REMATCH[3]}"; return 0; }
 
 inject_theme(){ local file="$1"; load_cfg; [[ -f "$file" ]] || return 1
   local sup="$SUPPORT_URL" ren="$RENEW_URL" bot="${TELEGRAM_BOT#@}"
   [[ -z "$sup" && -n "$bot" ]] && sup="https://t.me/${bot}"; [[ -z "$ren" && -n "$bot" ]] && ren="https://t.me/${bot}"
   url_ok "$sup" || sup=""; url_ok "$ren" || ren=""; local ch="$CHANNEL_URL"; url_ok "$ch" || ch=""
-  local lg="$LOGO_URL" ac="$ACCENT"; [[ "$lg" =~ ^https://[^[:space:]\"\<\>\\]+$ ]] || lg=""; [[ "$ac" =~ ^#[0-9a-fA-F]{6}$ ]] || ac=""
+  local lg="$LOGO_URL" ac="$ACCENT"; logo_ok "$lg" || lg=""; [[ "$ac" =~ ^#[0-9a-fA-F]{6}$ ]] || ac=""
   local json tmp
   json="{\"profileTitle\":$(json_str "$PROFILE_TITLE"),\"supportUrl\":$(json_str "$sup"),\"renewUrl\":$(json_str "$ren"),\"channelUrl\":$(json_str "$ch"),\"accent\":$(json_str "$ac"),\"logo\":$(json_str "$lg"),\"notice\":$(json_str "$NOTICE"),\"footer\":$(json_str "$FOOTER"),\"lang\":$(json_str "$LANG_DEFAULT"),\"theme\":$(json_str "$THEME_DEFAULT"),\"pgCells\":$(json_str "$PG_CELLS")}"
   tmp="$(mktemp)"
@@ -107,16 +185,43 @@ inject_theme(){ local file="$1"; load_cfg; [[ -f "$file" ]] || return 1
   cat "$tmp" > "$file"; rm -f "$tmp"; }
 
 # ───────────────────────── network / files ─────────────────────────
-fetch(){ if command -v curl >/dev/null 2>&1; then curl -fsSL --retry 3 --connect-timeout 15 --max-time 90 "$1" -o "$2"
-  elif command -v wget >/dev/null 2>&1; then wget -q -T 90 -O "$2" "$1"; else die "curl or wget required"; fi; }
-verify_sum(){ local sums want got; sums="$(mktemp)"
-  if fetch "${BASE}/SHA256SUMS" "$sums" 2>/dev/null && command -v sha256sum >/dev/null 2>&1; then
-    want="$(awk -v n="$2" '$2==n||$2=="*"n{print $1;exit}' "$sums")"; got="$(sha256sum "$1" | awk '{print $1}')"; rm -f "$sums"
-    [[ -z "$want" ]] && { info "no checksum listed for $2"; return 0; }
-    [[ "$want" == "$got" ]] || { echo -e "${R}✖ checksum mismatch: $2${N}" >&2; return 1; }; ok "checksum verified ($2)"
-  else rm -f "$sums"; info "SHA256SUMS not available — skipped"; fi; }
-get_theme(){ local tmp; tmp="$(mktemp)"; THEME_TMP=""
-  if [[ -n "$LOCAL_FILE" ]]; then [[ -f "$LOCAL_FILE" ]] || die "file not found: $LOCAL_FILE"; cp -f "$LOCAL_FILE" "$tmp"; info "using local file $LOCAL_FILE"
+# A full commit ID makes the payload and its manifest refer to the same snapshot.
+require_remote_ref(){
+  [[ "$REF" =~ ^[0-9a-fA-F]{40}$ ]] || die "pass --ref with a full 40-character commit SHA from OneLegChicken/NexusNet-Sub"
+  command -v sha256sum >/dev/null 2>&1 || die "sha256sum is required for downloads"
+  BASE="https://raw.githubusercontent.com/OneLegChicken/NexusNet-Sub/${REF,,}"
+}
+
+fetch(){
+  if command -v curl >/dev/null 2>&1; then
+    curl -q -fsS --proto '=https' --retry 3 --connect-timeout 15 --max-time 90 "$1" -o "$2"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q --max-redirect=0 -T 90 -O "$2" "$1"
+  else
+    die "curl or wget required"
+  fi
+}
+
+verify_sum(){
+  local file="$1" name="$2" sums want got
+  sums="$(mktemp)" || return 1
+  if ! fetch "${BASE}/SHA256SUMS" "$sums"; then
+    rm -f -- "$sums"
+    warn "could not download SHA256SUMS"
+    return 1
+  fi
+  want="$(awk -v n="$name" '$2==n {print $1}' "$sums")"
+  rm -f -- "$sums"
+  [[ "$want" =~ ^[0-9a-f]{64}$ ]] || { warn "missing or invalid checksum for $name"; return 1; }
+  got="$(sha256sum < "$file")" || return 1
+  [[ "$want" == "${got%% *}" ]] || { warn "checksum mismatch: $name"; return 1; }
+  ok "checksum verified ($name)"
+}
+
+get_theme(){ local tmp; THEME_TMP=""
+  [[ -n "$LOCAL_FILE" ]] || require_remote_ref
+  tmp="$(mktemp)" || die "cannot create temporary file"
+  if [[ -n "$LOCAL_FILE" ]]; then [[ -f "$LOCAL_FILE" ]] || die "file not found: $LOCAL_FILE"; cp -- "$LOCAL_FILE" "$tmp" || { rm -f -- "$tmp"; die "could not copy local file"; }; info "using local file $LOCAL_FILE"
   else info "downloading $1  ${M}(ref: $REF)${N}"; fetch "${BASE}/$1" "$tmp" || { rm -f "$tmp"; die "download failed — check network, or use: --file ./$1"; }
        verify_sum "$tmp" "$1" || { rm -f "$tmp"; exit 1; }; fi
   [[ -s "$tmp" ]] || { rm -f "$tmp"; die "empty file"; }
@@ -210,7 +315,7 @@ doctor(){ local bad=0 f v perm
   echo -e "\n  ${W}Doctor${N}\n"; hr
   if [[ ${EUID} -eq 0 ]]; then chk ok "running as root"; else chk bad "not root"; fi
   if command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1; then chk ok "curl/wget available"; else chk bad "curl or wget missing"; fi
-  if command -v sha256sum >/dev/null 2>&1; then chk ok "sha256sum available"; else chk warn "sha256sum missing (checksums skipped)"; fi
+  if command -v sha256sum >/dev/null 2>&1; then chk ok "sha256sum available"; else chk warn "sha256sum missing (downloads disabled)"; fi
   echo -e "\n  ${B}3x-ui${N}"
   if [[ -d "$XUI_DIR" ]]; then chk ok "directory $XUI_DIR"; else chk warn "directory $XUI_DIR not found (not installed yet?)"; fi
   if [[ -f "$XUI_FILE" ]]; then
@@ -227,7 +332,13 @@ doctor(){ local bad=0 f v perm
     perm="$(stat -c %a "$f")"; if [[ "$perm" =~ ^6[04][04]$ ]]; then chk ok "file permissions $perm"; else chk warn "unusual permissions $perm  (a container may not read it: chmod 644)"; fi
   else chk warn "theme not installed"; fi
   echo -e "\n  ${B}nxt-sub${N}"; if [[ -f "$CFG_FILE" ]]; then chk ok "settings file $CFG_FILE"; else chk warn "no settings yet (defaults)"; fi
-  if command -v curl >/dev/null 2>&1; then if curl -fsI --connect-timeout 4 --max-time 6 "${BASE}/nxt-sub" >/dev/null 2>&1; then chk ok "repository reachable (ref $REF)"; else chk warn "repository not reachable — use  --file  for offline install"; fi; fi
+  if [[ "$REF" =~ ^[0-9a-fA-F]{40}$ ]] && command -v curl >/dev/null 2>&1; then
+    if curl -q -fsI --proto '=https' --connect-timeout 4 --max-time 6 "https://raw.githubusercontent.com/OneLegChicken/NexusNet-Sub/${REF,,}/SHA256SUMS" >/dev/null 2>&1; then
+      chk ok "fork manifest reachable ($REF)"
+    else
+      chk warn "fork manifest unavailable ($REF)"
+    fi
+  fi
   hr; if (( bad )); then echo -e "  ${R}${bad} problem(s) found${N}"; else echo -e "  ${G}all good${N}"; fi; return 0; }
 
 fix_all(){ local f n=0; f="$(pg_file)"
@@ -246,23 +357,43 @@ status_box(){ load_cfg; local f v
   echo -e "\n  ${W}Brand${N}"; kv "Title" "${PROFILE_TITLE:-${M}(panel name)${N}}"; kv "Bot" "${TELEGRAM_BOT:+@${TELEGRAM_BOT#@}}"
   kv "Renew" "${RENEW_URL:-$([[ -n $TELEGRAM_BOT ]] && echo "t.me/${TELEGRAM_BOT#@}")}"; kv "Accent" "$(swatch "${ACCENT:-}")${ACCENT:-default}"; hr; }
 
-self_update(){ local tmp; tmp="$(mktemp)"; info "updating from $BASE/nxt-sub"; fetch "${BASE}/nxt-sub" "$tmp" || die "download failed"
-  verify_sum "$tmp" nxt-sub || die "aborted"; head -1 "$tmp" | grep -q '^#!/usr/bin/env bash' || die "invalid file"; bash -n "$tmp" || die "syntax error in download"
-  install -m 755 "$tmp" /usr/local/bin/nxt-sub; cp -f /usr/local/bin/nxt-sub /usr/bin/nxt-sub 2>/dev/null; rm -f "$tmp"; ok "nxt-sub $(/usr/local/bin/nxt-sub version)"; }
+self_update(){
+  local tmp
+  require_remote_ref
+  tmp="$(mktemp)" || die "cannot create temporary file"
+  info "updating from $BASE/nxt-sub"
+  if ! fetch "$BASE/nxt-sub" "$tmp" || ! verify_sum "$tmp" nxt-sub ||
+     ! head -1 "$tmp" | grep -Fxq '#!/usr/bin/env bash' || ! bash -n "$tmp"; then
+    rm -f -- "$tmp"
+    die "update aborted"
+  fi
+  if ! install -m 755 -- "$tmp" /usr/local/bin/nxt-sub; then
+    rm -f -- "$tmp"
+    die "could not install nxt-sub"
+  fi
+  if [[ -f /usr/bin/nxt-sub ]] && ! install -m 755 -- "$tmp" /usr/bin/nxt-sub; then
+    rm -f -- "$tmp"
+    die "could not replace the previous copy in /usr/bin"
+  fi
+  rm -f -- "$tmp"
+  ok "nxt-sub $(/usr/local/bin/nxt-sub version)"
+}
 
 install_menu(){ echo -e "\n  ${W}Install / update theme${N}\n   ${B}1${N}) 3x-ui (Sanaei)   ${B}2${N}) PasarGuard   ${B}3${N}) both   ${B}0${N}) back"
-  case "$(ask "  ➜ ")" in 1) install_xui;; 2) install_pg;; 3) install_xui; install_pg;; *) return 0;; esac; }
+  case "$(ask "  ➜ ")" in 1) install_xui;; 2) install_pg;; 3) [[ -z "$LOCAL_FILE" ]] || die "use --file with one panel at a time"; install_xui; install_pg;; *) return 0;; esac; }
 
 usage(){ cat <<EOF
 NexusNet Sub Manager v${VERSION}
 
   sudo nxt-sub                          interactive menu
-  nxt-sub install xui|pg|both [--file f] [--ref tag]
+  nxt-sub install xui|pg|both --ref <commit SHA>
+  nxt-sub install xui|pg --file <local template>
   nxt-sub set <key> <value>             change a setting (applied instantly)
   nxt-sub get <key>  |  nxt-sub config  show settings
   nxt-sub apply                         re-apply settings to installed themes
   nxt-sub restore xui|pg                roll back to the last backup
-  nxt-sub doctor | fix | status | update | version
+  nxt-sub doctor | fix | status | version
+  nxt-sub update --ref <commit SHA>
 
 keys: ${KEYS[*]}
 EOF
@@ -271,15 +402,15 @@ EOF
 # ───────────────────────── CLI ─────────────────────────
 ARGS=()
 while [[ $# -gt 0 ]]; do case "$1" in
-  --file) LOCAL_FILE="${2:-}"; shift 2 2>/dev/null || shift;;
-  --ref)  REF="${2:-Themes}"; BASE="${NXT_BASE:-https://raw.githubusercontent.com/SiNaKeEn/NexusNet-Sub/${REF}}"; shift 2 2>/dev/null || shift;;
+  --file) [[ -n "${2:-}" && "$2" != --* ]] || die "--file requires a path"; LOCAL_FILE="$2"; shift 2;;
+  --ref)  [[ -n "${2:-}" && "$2" != --* ]] || die "--ref requires a commit SHA"; REF="$2"; shift 2;;
   *) ARGS+=("$1"); shift;; esac; done
 set -- "${ARGS[@]:-}"
 key_ok(){ local k; for k in "${KEYS[@]}"; do [[ "$k" == "$1" ]] && return 0; done; return 1; }
 case "${1:-}" in
   version|-v|--version) echo "$VERSION"; exit 0;;
   help|-h|--help) usage; exit 0;;
-  install) need_root; case "${2:-}" in xui|3xui) install_xui;; pg|pasarguard) install_pg;; both) install_xui; install_pg;; *) die "usage: nxt-sub install xui|pg|both";; esac; exit 0;;
+  install) need_root; case "${2:-}" in xui|3xui) install_xui;; pg|pasarguard) install_pg;; both) [[ -z "$LOCAL_FILE" ]] || die "use --file with one panel at a time"; install_xui; install_pg;; *) die "usage: nxt-sub install xui|pg|both";; esac; exit 0;;
   restore) need_root; case "${2:-}" in xui|3xui) restore_file "$XUI_FILE";; pg|pasarguard) restore_file "$(pg_file)";; *) die "usage: nxt-sub restore xui|pg";; esac; exit $?;;
   set) need_root; k="${2:-}"; key_ok "$k" || die "unknown key '$k'. keys: ${KEYS[*]}"; v="${*:3}"; [[ "$k" == bot ]] && v="${v#@}"
        check_val "$k" "$v" || exit 1; load_cfg; printf -v "${VAR[$k]}" '%s' "$v"; save_cfg; ok "$k saved"; apply_all; exit 0;;

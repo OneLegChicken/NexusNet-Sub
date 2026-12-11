@@ -1,19 +1,23 @@
 #!/usr/bin/env bash
-# NexusNet Sub — one-line installer
-#   bash <(curl -fsSL https://raw.githubusercontent.com/SiNaKeEn/NexusNet-Sub/Themes/install.sh)
-# Installs the `nxt-sub` command and opens its menu. Extra args are passed through:
-#   bash <(curl -fsSL …/install.sh) install both
+# Install the manager from a reviewed checkout of OneLegChicken/NexusNet-Sub.
 set -euo pipefail
-REF="${NXT_REF:-Themes}"
-BASE="${NXT_BASE:-https://raw.githubusercontent.com/SiNaKeEn/NexusNet-Sub/${REF}}"
-[[ ${EUID} -eq 0 ]] || { echo "run as root:  sudo bash install.sh"; exit 1; }
-tmp="$(mktemp)"; trap 'rm -f "$tmp"' EXIT
-if command -v curl >/dev/null 2>&1; then curl -fsSL --retry 3 --connect-timeout 15 --max-time 90 "${BASE}/nxt-sub" -o "$tmp"
-elif command -v wget >/dev/null 2>&1; then wget -q -T 90 -O "$tmp" "${BASE}/nxt-sub"
-else echo "need curl or wget"; exit 1; fi
-head -1 "$tmp" | grep -q '^#!/usr/bin/env bash' || { echo "bad download"; exit 1; }
-bash -n "$tmp" || { echo "syntax error in download"; exit 1; }
-install -m 755 "$tmp" /usr/local/bin/nxt-sub
-cp -f /usr/local/bin/nxt-sub /usr/bin/nxt-sub 2>/dev/null || true
+
+[[ ${EUID} -eq 0 ]] || { echo "run as root: sudo bash install.sh" >&2; exit 1; }
+release_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+command -v sha256sum >/dev/null || { echo "sha256sum is required" >&2; exit 1; }
+tmp="$(mktemp)"
+trap 'rm -f -- "$tmp"' EXIT
+
+cp -- "$release_dir/nxt-sub" "$tmp"
+expected="$(awk '$2=="nxt-sub" {print $1}' "$release_dir/SHA256SUMS")"
+actual="$(sha256sum < "$tmp")"
+if [[ ! "$expected" =~ ^[0-9a-f]{64}$ || "$expected" != "${actual%% *}" ]]; then
+  echo "missing or invalid checksum for nxt-sub" >&2
+  exit 1
+fi
+bash -n "$tmp"
+install -m 755 -- "$tmp" /usr/local/bin/nxt-sub
+# Replace the second copy only when upgrading a previous installation.
+if [[ -f /usr/bin/nxt-sub ]]; then install -m 755 -- "$tmp" /usr/bin/nxt-sub; fi
 echo "nxt-sub $(/usr/local/bin/nxt-sub version) installed"
-exec /usr/local/bin/nxt-sub "$@"
+if (( $# )); then /usr/local/bin/nxt-sub "$@"; fi

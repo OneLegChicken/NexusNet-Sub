@@ -7,7 +7,7 @@
 
 **Beautiful, fast, CDN-free subscription pages for [3x-ui (Sanaei)](https://github.com/MHSanaei/3x-ui) and [PasarGuard](https://github.com/PasarGuard/panel)**
 
-![version](https://img.shields.io/badge/version-3.5.0-22d3ee?style=for-the-badge&labelColor=0b1220)
+![version](https://img.shields.io/badge/version-3.5.1-22d3ee?style=for-the-badge&labelColor=0b1220)
 ![panels](https://img.shields.io/badge/3x--ui%20%C2%B7%20PasarGuard-supported-2563eb?style=for-the-badge&labelColor=0b1220)
 ![cdn](https://img.shields.io/badge/CDN-none-10b981?style=for-the-badge&labelColor=0b1220)
 ![size](https://img.shields.io/badge/single%20file-~100%20KB-f59e0b?style=for-the-badge&labelColor=0b1220)
@@ -28,7 +28,7 @@
 | ⏱ **Live countdown** | Days · hours · minutes · seconds, ticking. Jalali (Persian) dates. A plain-language headline: *"Only 5 days left"*, *"75% of your data left"*. |
 | ⚡ **One-tap import** | Detects Android / iOS / Windows / macOS / Linux and offers the right app first (Happ, Hiddify, V2Box, v2rayNG). Per-app **Install** and **Add** buttons. |
 | 📱 **Mobile-first** | Light / dark / auto theme, fa / en, reduced-motion aware, pinch-zoom allowed, icon buttons have labels. Tested from 360 px up. |
-| 🔌 **Works offline** | Zero third-party requests: no Google Fonts, no Font Awesome CDN, no QR CDN. Icons are inline SVG, the QR generator is built in, text uses the system font stack. Firewall-friendly (the only external fetch is the logo URL *you* may set). |
+| 🔌 **Works offline** | Zero third-party requests: no Google Fonts, no Font Awesome CDN, no QR CDN. Icons are inline SVG, the QR generator is built in, text uses the system font stack. The optional logo is loaded from the subscription page’s own origin. |
 | 🖥 **Terminal manager** | `nxt-sub` — install, update, roll back, re-brand (title, bot, support, renew, channel, notice, accent, logo…) without touching a file. |
 | 🔒 **Safe by design** | All dynamic text is escaped, URL schemes are validated, settings are JSON-escaped on injection (never evaluated as code), downloads are checksum-verified, every change makes a backup. |
 
@@ -50,24 +50,14 @@
 
 ## 🚀 Install
 
-> Requirements: Linux, **root**, `bash`, `curl` or `wget`, and 3x-ui and/or PasarGuard already running.
+> Requirements: Linux, Bash, sha256sum, root access for installation, and an existing 3x-ui or PasarGuard panel. Remote downloads also require curl or wget.
+
+Clone [the fork](https://github.com/OneLegChicken/NexusNet-Sub) as a regular user and check out the full commit SHA you reviewed. Run these commands from that checkout.
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/SiNaKeEn/NexusNet-Sub/Themes/install.sh)
-```
-
-That installs the `nxt-sub` command and opens its menu. Next time just run:
-
-```bash
-sudo nxt-sub
-```
-
-Prefer no menu?
-
-```bash
-sudo nxt-sub install xui      # 3x-ui (Sanaei)
-sudo nxt-sub install pg       # PasarGuard
-sudo nxt-sub install both
+sudo bash ./install.sh
+sudo nxt-sub install xui --file ./xui-nexusnet.html          # 3x-ui
+sudo nxt-sub install pg --file ./pasarguard-nexusnet.html    # PasarGuard
 ```
 
 <details>
@@ -82,15 +72,18 @@ After installing, open the panel → **Settings → Subscription** and set **Sub
 It writes `subscription/index.html` inside your `CUSTOM_TEMPLATES_DIRECTORY` (default `/var/lib/pasarguard/templates`), adds that variable to `/opt/pasarguard/.env` only if it is missing, **never overrides a templates directory you already use**, and offers to point `SUBSCRIPTION_PAGE_TEMPLATE` to `subscription/index.html` if it points elsewhere.
 </details>
 
-<details>
-<summary><b>Offline / mirror / pinned version</b></summary>
+### Downloads and updates
+
+Use the full 40-character SHA of a reviewed commit in [this fork](https://github.com/OneLegChicken/NexusNet-Sub). Branch names, tags, and alternate download hosts are unsupported. The manager stops if a download or its SHA-256 entry is missing or fails verification.
 
 ```bash
-sudo nxt-sub install xui --file ./xui-nexusnet.html     # no network needed
-NXT_BASE=https://your-mirror.example/NexusNet-Sub sudo -E nxt-sub install both
-sudo nxt-sub install both --ref v3.5.0                   # pin a tag/commit
+commit=$(git rev-parse HEAD)
+sudo nxt-sub install both --ref "$commit"
+sudo nxt-sub update --ref "$commit"
+sudo nxt-sub --ref "$commit"  # open the interactive menu with downloads enabled
 ```
-</details>
+
+For an existing installation, run the new local installer once to replace the old manager. Existing settings are read as data. Host any optional logo on the same origin as the subscription page, such as /logo.png.
 
 ---
 
@@ -114,7 +107,7 @@ Everything the page shows can be changed from the terminal, and **every change i
 | `nxt-sub restore xui\|pg` | Roll back to the last backup |
 | `nxt-sub doctor` | Diagnose permissions, `.env`, template paths, versions, connectivity |
 | `nxt-sub fix` | Auto-fix the common problems the doctor finds |
-| `nxt-sub status` · `update` · `version` | Overview · self-update (checksum-verified) · version |
+| `nxt-sub status` · `update` · `version` | Overview · self-update with a commit SHA · version |
 
 ### What you can customize
 
@@ -128,7 +121,7 @@ Everything the page shows can be changed from the terminal, and **every change i
 | `notice` | `Maintenance tonight 02:00` | Banner on top of every page |
 | `footer` | `© MyBrand` | Small line at the bottom |
 | `accent` | `#22d3ee` | Brand color (the page still goes red on problems) |
-| `logo` | `https://…/logo.png` | Square logo next to the title |
+| `logo` | `/logo.png` | Square logo next to the title |
 | `lang` | `fa` · `en` | Default language for first-time visitors |
 | `theme` | `auto` · `dark` · `light` | Default theme for first-time visitors |
 | `pgcells` | `xui` · `simple` | PasarGuard stat cells (see below) |
@@ -152,7 +145,6 @@ Both panels share the same layout. They differ only in the data the panel hands 
 | Alternative | – | `pgcells=simple`: Used · Remaining · Used % · Remaining % |
 | Status | enabled / expiry / quota | real status (`active`, `limited`, `expired`, `disabled`, `on_hold`) |
 
-> **Numbers look off on PasarGuard?** Open the subscription page with `#debug` at the end of the URL (`https://host/sub/TOKEN#debug`) to see the raw values PasarGuard sent.
 
 ---
 

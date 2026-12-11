@@ -255,7 +255,14 @@ function uiTheme(){document.documentElement.setAttribute("data-theme",dark?"dark
 function applyBrand(){
   const a=String(CONFIG.accent||"").trim();
   if(/^#[0-9a-f]{6}$/i.test(a)){const s=document.documentElement.style;s.setProperty("--p",a);s.setProperty("--p2","color-mix(in srgb,"+a+" 55%,#1d4ed8)");s.setProperty("--pg","color-mix(in srgb,"+a+" 14%,transparent)")}
-  const lg=String(CONFIG.logo||"").trim();if(/^https:\/\//i.test(lg)){const im=$("logo");im.src=lg;im.hidden=false;im.onerror=()=>{im.hidden=true}}}
+  const logo=String(CONFIG.logo||"").trim();
+  if(!logo)return;
+  try{
+    const url=new URL(logo,location.href);
+    if(url.origin!==location.origin||!/^https?:$/.test(url.protocol))return;
+    const im=$("logo");im.referrerPolicy="no-referrer";im.onerror=()=>{im.hidden=true};im.src=url.href;im.hidden=false;
+  }catch(e){/* Invalid logo URL. */}
+}
 $("themeBtn").onclick=()=>{dark=!dark;uiTheme()};
 $("langBtn").onclick=e=>{e.stopPropagation();$("lw").classList.toggle("open")};
 document.querySelectorAll(".ld button").forEach(b=>b.onclick=()=>{lang=b.dataset.l;$("lw").classList.remove("open");uiLang()});
@@ -276,7 +283,6 @@ $("btnFmtJson").onclick=()=>{const u=safeUrl(TV.subJsonUrl);if(u)copy(u)};
 $("btnFmtClash").onclick=()=>{const u=safeUrl(TV.subClashUrl);if(u)copy(u)};
 
 applyBrand();uiTheme();uiLang();
-if(/(^|[#&])debug/.test(location.hash)){const pre=document.createElement("pre");pre.style.cssText="position:relative;z-index:5;margin:1rem 0;padding:.8rem;border-radius:12px;background:rgba(0,0,0,.75);color:#9ef;font:11px/1.6 monospace;direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-all";const o=Object.assign({},TV);o.links=links.length+" links";o.subUrl="(hidden)";pre.textContent=JSON.stringify(o,null,2);document.querySelector(".app").appendChild(pre)}
 setInterval(data,60000);
 setInterval(()=>{if(!document.hidden&&$("tab-home").classList.contains("on"))tickCountdown()},1000);
 addEventListener("resize",navInd);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(navInd);
