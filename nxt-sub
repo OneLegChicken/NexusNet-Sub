@@ -2,7 +2,7 @@
 # NexusNet Sub Manager — install, brand and maintain the NexusNet subscription themes
 # for 3x-ui (Sanaei) and PasarGuard.   https://github.com/OneLegChicken/NexusNet-Sub
 set -uo pipefail
-VERSION="3.5.2"
+VERSION="3.5.3"
 REF="${NXT_REF:-}"
 BASE=""
 
@@ -175,7 +175,13 @@ json_str(){
 
 swatch(){ [[ -n "$M" && "$1" =~ ^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$ ]] && printf '\033[48;2;%d;%d;%dm  \033[0m ' "0x${BASH_REMATCH[1]}" "0x${BASH_REMATCH[2]}" "0x${BASH_REMATCH[3]}"; return 0; }
 
-inject_theme(){ local file="$1"; load_cfg; [[ -f "$file" ]] || return 1
+inject_theme(){ local file="$1" previous="${2:-}"; load_cfg; [[ -f "$file" ]] || return 1
+  local read_previous=0
+  local -a inputs=("$file")
+  if is_theme "$previous"; then
+    inputs=("$previous" "$file")
+    read_previous=1
+  fi
   local sup="$SUPPORT_URL" ren="$RENEW_URL" bot="${TELEGRAM_BOT#@}"
   [[ -z "$sup" && -n "$bot" ]] && sup="https://t.me/${bot}"; [[ -z "$ren" && -n "$bot" ]] && ren="https://t.me/${bot}"
   url_ok "$sup" || sup=""; url_ok "$ren" || ren=""; local ch="$CHANNEL_URL"; url_ok "$ch" || ch=""
@@ -183,28 +189,54 @@ inject_theme(){ local file="$1"; load_cfg; [[ -f "$file" ]] || return 1
   local json tmp
   json="{\"profileTitle\":$(json_str "$PROFILE_TITLE"),\"supportUrl\":$(json_str "$sup"),\"renewUrl\":$(json_str "$ren"),\"channelUrl\":$(json_str "$ch"),\"accent\":$(json_str "$ac"),\"logo\":$(json_str "$lg"),\"notice\":$(json_str "$NOTICE"),\"footer\":$(json_str "$FOOTER"),\"lang\":$(json_str "$LANG_DEFAULT"),\"theme\":$(json_str "$THEME_DEFAULT"),\"pgCells\":$(json_str "$PG_CELLS")}"
   tmp="$(mktemp)" || return 1
-  if ! NXT_JSON="$json" awk -v fa_size="$FA_SIZE" '
+  if ! NXT_JSON="$json" awk -v fa_size="$FA_SIZE" -v read_previous="$read_previous" '
+    FNR == 1 { in_face=0; is_persian_face=0 }
+    { reading_old = read_previous && FILENAME == ARGV[1] }
+
+    /^[[:space:]]*@font-face[[:space:]]*\{[[:space:]]*$/ { in_face=1 }
+    in_face && /^[[:space:]]*font-family:[[:space:]]*"IranNastaliq 2";[[:space:]]*$/ { is_persian_face=1 }
+
+    # Carry over the TTF source only. The new template supplies all CSS and CSP.
+    reading_old && is_persian_face && /^[[:space:]]*src:.*data:/ {
+      if ($0 !~ /^[[:space:]]*src:[[:space:]]*url\("data:font\/ttf;base64,[A-Za-z0-9+\/]+=?=?"\)[[:space:]]*format\("truetype"\);[[:space:]]*$/)
+        exit 1
+      embedded_src=$0
+    }
+
+    in_face && /^[[:space:]]*\}[[:space:]]*$/ {
+      if (!reading_old && is_persian_face) print "  size-adjust: " fa_size "%;"
+      in_face=0
+      is_persian_face=0
+    }
+    reading_old { next }
+
+    embedded_src && /^<meta http-equiv="Content-Security-Policy" / {
+      sub(/font-src \047self\047"/, "font-src \047self\047 data:\"")
+      if ($0 ~ /font-src \047self\047 data:"/) font_policy=1
+    }
+    embedded_src && is_persian_face && /^[[:space:]]*src:[[:space:]]*/ {
+      print embedded_src
+      font_copied=1
+      next
+    }
+    is_persian_face && /^[[:space:]]*size-adjust:[[:space:]]*/ { next }
+
     /\/\*NXT_CFG_BEGIN\*\// {
       print
       print "const CONFIG=" ENVIRON["NXT_JSON"] ";"
       skip_config=1
+      config_written=1
       next
     }
     /\/\*NXT_CFG_END\*\// { skip_config=0 }
-    skip_config { next }
+    !skip_config { print }
 
-    /^[[:space:]]*@font-face[[:space:]]*\{[[:space:]]*$/ { in_face=1 }
-    in_face && /^[[:space:]]*font-family:[[:space:]]*"IranNastaliq 2";[[:space:]]*$/ { is_persian_face=1 }
-    is_persian_face && /^[[:space:]]*size-adjust:[[:space:]]*/ { next }
-    in_face && /^[[:space:]]*\}[[:space:]]*$/ {
-      if (is_persian_face) print "  size-adjust: " fa_size "%;"
-      in_face=0
-      is_persian_face=0
+    END {
+      if (!config_written || skip_config || (embedded_src && (!font_copied || !font_policy))) exit 1
     }
-    { print }
-  ' "$file" > "$tmp" || ! grep -q 'const CONFIG=' "$tmp"; then
+  ' "${inputs[@]}" > "$tmp"; then
     rm -f -- "$tmp"
-    warn "could not apply settings to $file"
+    warn "could not apply settings or carry over the embedded font to $file"
     return 1
   fi
   if ! cat "$tmp" > "$file"; then
@@ -258,10 +290,32 @@ get_theme(){ local tmp; THEME_TMP=""
   [[ -s "$tmp" ]] || { rm -f "$tmp"; die "empty file"; }
   grep -q "$MARK" "$tmp" || { rm -f "$tmp"; die "not a NexusNet theme file"; }
   THEME_TMP="$tmp"; }
-backup(){ local f="$1"; [[ -f "$f" ]] || return 0; cp -a "$f" "${f}.bak.$(date +%Y%m%d%H%M%S)"; ok "backup saved"
-  ls -1t "${f}".bak.* 2>/dev/null | tail -n +4 | xargs -r rm -f; }
-place(){ local src="$1" dest="$2"; [[ -f "$src" ]] || die "temp file missing"; mkdir -p "$(dirname "$dest")"; backup "$dest"
-  install -m 644 "$src" "$dest"; rm -f "$src"; inject_theme "$dest"; ok "installed ${W}$dest${N} ($(wc -c <"$dest") bytes)"; }
+backup(){
+  local f="$1"
+  [[ -f "$f" ]] || return 0
+  cp -a -- "$f" "${f}.bak.$(date +%Y%m%d%H%M%S.%N)" || return 1
+  ok "backup saved"
+  local -a backups=("$f".bak.*)
+  local excess=$(( ${#backups[@]} - 3 ))
+  if (( excess > 0 )); then rm -f -- "${backups[@]:0:excess}"; fi
+}
+
+place(){
+  local src="$1" dest="$2" dir staged
+  [[ -f "$src" ]] || die "temp file missing"
+  dir="$(dirname -- "$dest")"
+  if ! mkdir -p -- "$dir" || ! staged="$(mktemp -- "$dir/.nxt-theme.XXXXXX")"; then
+    rm -f -- "$src"
+    die "could not stage theme in $dir"
+  fi
+  if ! install -m 644 -- "$src" "$staged" || ! (inject_theme "$staged" "$dest") ||
+     ! backup "$dest" || ! mv -fT -- "$staged" "$dest"; then
+    rm -f -- "$src" "$staged"
+    die "could not install theme at $dest"
+  fi
+  rm -f -- "$src"
+  ok "installed ${W}$dest${N} ($(wc -c <"$dest") bytes)"
+}
 
 # ───────────────────────── panels ─────────────────────────
 theme_ver(){ [[ -f "$1" ]] && grep -o 'NexusNet-Sub v[0-9.]*' "$1" 2>/dev/null | head -1 | sed 's/NexusNet-Sub //'; return 0; }

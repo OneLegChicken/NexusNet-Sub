@@ -139,6 +139,8 @@ Everything the page shows can be changed from the terminal, and **every change i
 
 Update the manager and use `sudo nxt-sub set fasize 140`, or choose **Brand & texts → Persian font size**. Changing the size keeps the existing embedded font. Restart 3x-ui if the subscription page still shows the previous size.
 
+Theme updates and reinstalls carry forward an embedded IranNastaliq TTF from the existing NexusNet template and reapply the saved font size. Update the manager first so it can migrate the font before replacing the template.
+
 ```bash
 sudo nxt-sub set title "NexusNet VIP"
 sudo nxt-sub set bot @MyBot

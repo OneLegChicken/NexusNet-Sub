@@ -1,6 +1,9 @@
 [Uploading CHANGELOG.md…]()
 # Changelog
 
+## 3.5.3
+- Preserve embedded IranNastaliq TTF fonts and the saved font size when updating or reinstalling a theme.
+
 ## 3.5.2
 - Add a Persian font size setting to the manager. Adjusting the size preserves an embedded IranNastaliq font.
 
