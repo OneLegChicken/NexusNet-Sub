@@ -55,7 +55,7 @@
 Install or replace the manager from the reviewed commit. Run the command as a regular user from a directory where you can create the checkout.
 
 ```bash
-git clone https://github.com/OneLegChicken/NexusNet-Sub.git nexusnet-sub-reviewed && git -C nexusnet-sub-reviewed checkout --detach 639b4cfd59b512421ded203d3f3e04cdb640e084 && sudo bash nexusnet-sub-reviewed/install.sh
+git clone https://github.com/OneLegChicken/NexusNet-Sub.git nexusnet-sub-reviewed && git -C nexusnet-sub-reviewed checkout --detach a2a4148ee7bc88683459ed0dc1fca9e930b16b7d && sudo bash nexusnet-sub-reviewed/install.sh
 ```
 
 To install a theme from the same checkout, run:
