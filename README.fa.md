@@ -54,12 +54,22 @@
 
 > پیش‌نیازها شامل لینوکس، Bash، ابزار sha256sum، دسترسی root برای نصب و یک پنل 3x-ui یا پاسارگارد است. برای دانلود از راه دور به curl یا wget هم نیاز دارید.
 
-[مخزن OneLegChicken](https://github.com/OneLegChicken/NexusNet-Sub) را با حساب عادی کلون کنید و روی شناسهٔ کامل کامیتی که بررسی کرده‌اید بروید. دستورهای زیر را از همان پوشه اجرا کنید.
+برای نصب یا جایگزینی مدیر از کامیت بررسی‌شده، دستور زیر را با حساب عادی در پوشه‌ای اجرا کنید که اجازهٔ ساخت پوشهٔ جدید در آن را دارید.
 
 </div>
 
 ```bash
-sudo bash ./install.sh
+git clone https://github.com/OneLegChicken/NexusNet-Sub.git nexusnet-sub-reviewed && git -C nexusnet-sub-reviewed checkout --detach 639b4cfd59b512421ded203d3f3e04cdb640e084 && sudo bash nexusnet-sub-reviewed/install.sh
+```
+
+<div dir="rtl">
+
+برای نصب قالب از همان پوشه:
+
+</div>
+
+```bash
+cd nexusnet-sub-reviewed
 sudo nxt-sub install xui --file ./xui-nexusnet.html          # 3x-ui
 sudo nxt-sub install pg --file ./pasarguard-nexusnet.html    # PasarGuard
 ```

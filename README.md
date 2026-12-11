@@ -52,10 +52,16 @@
 
 > Requirements: Linux, Bash, sha256sum, root access for installation, and an existing 3x-ui or PasarGuard panel. Remote downloads also require curl or wget.
 
-Clone [the fork](https://github.com/OneLegChicken/NexusNet-Sub) as a regular user and check out the full commit SHA you reviewed. Run these commands from that checkout.
+Install or replace the manager from the reviewed commit. Run the command as a regular user from a directory where you can create the checkout.
 
 ```bash
-sudo bash ./install.sh
+git clone https://github.com/OneLegChicken/NexusNet-Sub.git nexusnet-sub-reviewed && git -C nexusnet-sub-reviewed checkout --detach 639b4cfd59b512421ded203d3f3e04cdb640e084 && sudo bash nexusnet-sub-reviewed/install.sh
+```
+
+To install a theme from the same checkout, run:
+
+```bash
+cd nexusnet-sub-reviewed
 sudo nxt-sub install xui --file ./xui-nexusnet.html          # 3x-ui
 sudo nxt-sub install pg --file ./pasarguard-nexusnet.html    # PasarGuard
 ```
