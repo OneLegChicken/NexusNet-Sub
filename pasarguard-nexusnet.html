@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="img-src 'self' data:; font-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="color-scheme" content="dark light"/>
-<!-- NexusNet-Sub v3.5.1 -->
+<!-- NexusNet-Sub v3.5.4 -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2306b6d4'/%3E%3Cpath d='M8 16h16M16 8v16' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"/>
 <title>Subscription</title>
 <style>
@@ -1273,7 +1273,7 @@ const APPS=[
   {p:"macOS",i:"apple",a:[{n:"Happ",u:"https://apps.apple.com/app/id6504287215",r:1},{n:"Hiddify",u:"https://github.com/hiddify/hiddify-app/releases"},{n:"V2Box",u:"https://apps.apple.com/app/id6446814690"}]},
   {p:"Linux",i:"linux",a:[{n:"Happ",u:"https://github.com/Happ-proxy/happ-desktop/releases",r:1},{n:"Throne",u:"https://github.com/throneproj/Throne/releases",r:1},{n:"Hiddify",u:"https://github.com/hiddify/hiddify-app/releases"}]},
 ];
-const QI=[{n:"Happ",i:"bolt",s:"happ://add/{U}"},{n:"Hiddify",i:"shield-halved",s:"hiddify://import/{U}"},{n:"V2Box",i:"box-open",s:"v2box://install-sub?url={E}&title={T}"},{n:"v2rayNG",i:"android",s:"v2rayng://install-config?url={E}",o:["Android"]}];
+const QI=[{n:"Happ",i:"bolt",s:"happ://add/{R}"},{n:"Hiddify",i:"shield-halved",s:"hiddify://import/{U}"},{n:"V2Box",i:"box-open",s:"v2box://install-sub?url={E}&title={T}"},{n:"v2rayNG",i:"android",s:"v2rayng://install-config?url={E}",o:["Android"]}];
 const I={
   fa:{n1:"خانه",n2:"کانفیگ",n3:"برنامه‌ها",n4:"پروفایل",used:"مصرف‌شده",limit:"حجم کل",left:"باقی‌مانده",down:"دانلود شده",up:"آپلود شده",copy:"کپی اشتراک",qi:"افزودن سریع",cfg:"کانفیگ‌ها",all:"کپی همه",apps:"کلاینت‌ها",prof:"پروفایل",on:"فعال",off:"غیرفعال",online:"آنلاین",unl:"نامحدود",days:"روز",hours:"ساعت",mins:"دقیقه",ok:"کپی شد!",none:"موردی نیست",traffic:"ترافیک",time:"زمان",exp:"زمان باقی‌مانده",p1:"نام کاربری",p2:"شناسه",p3:"وضعیت",p5:"تاریخ انقضا",p6:"آخرین اتصال",period:"بازه مصرف",lat:"تأخیر زنده",updated:"آخرین بروزرسانی",noping:"سرور موقعیتی یافت نشد",wait:"...",ms:"ms",day:"روز",hour:"ساعت",min:"دقیقه",total:"کل",renew:"تمدید",support:"پشتیبانی",warnVol:"حجم اشتراک رو به اتمام است",warnExp:"اشتراک به‌زودی منقضی می‌شود",fmtSub:"کپی Sub",fmtJson:"کپی JSON",fmtClash:"کپی Clash"},
   en:{n1:"Home",n2:"Configs",n3:"Apps",n4:"Profile",used:"Used",limit:"Total quota",left:"Remaining",down:"Downloaded",up:"Uploaded",copy:"Copy sub",qi:"Quick import",cfg:"Configs",all:"Copy all",apps:"Clients",prof:"Profile",on:"Active",off:"Inactive",online:"Online",unl:"Unlimited",days:"days",hours:"hours",mins:"mins",ok:"Copied!",none:"Nothing here",traffic:"Traffic",time:"Time",exp:"Time remaining",p1:"Username",p2:"User ID",p3:"Status",p5:"Expire date",p6:"Last connection",period:"Usage period",lat:"Live Latency",updated:"Last update",noping:"No location servers",wait:"...",ms:"ms",day:"Days",hour:"Hours",min:"Mins",total:"Total",renew:"Renew",support:"Support",warnVol:"Data quota is running low",warnExp:"Subscription expires soon",fmtSub:"Copy Sub",fmtJson:"Copy JSON",fmtClash:"Copy Clash"}
@@ -1470,13 +1470,18 @@ function qrSvg(text){
 function qr(txt){const svg=qrSvg(txt);if(!svg){toast("QR: too long");return}window.__lastQr=txt;$("qr").innerHTML=svg;$("md").classList.add("open")}
 function closeQr(){$("md").classList.remove("open")}
 
+function importHref(app){
+  // Happ reads the nested HTTP(S) URL verbatim. Other clients use encoded placeholders.
+  const encodedUrl=encodeURIComponent(subUrl);
+  const values={R:subUrl,U:encodedUrl,E:encodedUrl,T:encodeURIComponent(subTitle)};
+  return app.s.replace(/\{([RUET])\}/g,(_,key)=>values[key]);
+}
 function renderQi(){
-  const U=encodeURIComponent(subUrl),T=encodeURIComponent(subTitle),cur=plat();
+  const cur=plat();
   const ok=QI.filter(q=>!cur||!q.o||q.o.indexOf(cur)>-1);
-  const mk=q=>q.s.replace("{U}",U).replace("{E}",U).replace("{T}",T);
   const sm=$("btnSmart");
-  if(ok.length){const f=ok[0];sm.style.display="";sm.href=mk(f);sm.innerHTML=(appImg(f.n,"app-img sm")||ic(f.i))+" "+esc(t("smart"))+" "+esc(f.n)}else sm.style.display="none";
-  $("qi").innerHTML=ok.slice(1).map(q=>'<a href="'+esc(mk(q))+'">'+(appImg(q.n,"app-img sm")||ic(q.i))+" "+esc(q.n)+"</a>").join("")}
+  if(ok.length){const f=ok[0];sm.style.display="";sm.href=importHref(f);sm.innerHTML=(appImg(f.n,"app-img sm")||ic(f.i))+" "+esc(t("smart"))+" "+esc(f.n)}else sm.style.display="none";
+  $("qi").innerHTML=ok.slice(1).map(q=>'<a href="'+esc(importHref(q))+'">'+(appImg(q.n,"app-img sm")||ic(q.i))+" "+esc(q.n)+"</a>").join("")}
 function guideHtml(tk,ik,icon,open){return'<details class="gd"'+(open?" open":"")+"><summary>"+ic(icon)+esc(t(tk))+"</summary><"+(ik==="g1"?"ol":"ul")+">"+t(ik).map(x=>"<li>"+esc(x)+"</li>").join("")+"</"+(ik==="g1"?"ol":"ul")+"></details>"}
 function renderGuide(){$("guide").innerHTML=guideHtml("g1t","g1","wand-magic-sparkles",false)+guideHtml("g2t","g2","screwdriver-wrench",false)}
 
@@ -1498,12 +1503,12 @@ function renderList(){
   box.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>copy(links[+b.dataset.c]));
   box.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>qr(links[+b.dataset.q]))}
 function renderApps(){
-  const cur=plat(),order=["iOS","Android","Windows","macOS","Linux"],U=encodeURIComponent(subUrl),T=encodeURIComponent(subTitle);
+  const cur=plat(),order=["iOS","Android","Windows","macOS","Linux"];
   const sorted=[...APPS].sort((a,b)=>a.p===cur?-1:b.p===cur?1:order.indexOf(a.p)-order.indexOf(b.p));
   const anyHot=sorted.some(g=>g.p===cur);
   $("apps").innerHTML=sorted.map((g,gi)=>{const hot=g.p===cur,open=hot||(!anyHot&&gi===0);
     const rows=g.a.map(a=>{let c=String(a.n).toLowerCase().replace(/[^a-z0-9]/g,"");c=({v2rayng:"v2ray",v2rayn:"v2ray",shadowrocket:"shadow"})[c]||c;
-      const q=QI.find(x=>x.n===a.n),add=q?'<a class="mini pri" href="'+esc(q.s.replace("{U}",U).replace("{E}",U).replace("{T}",T))+'">'+ic("bolt")+esc(t("addSub"))+"</a>":"";
+      const q=QI.find(x=>x.n===a.n),add=q?'<a class="mini pri" href="'+esc(importHref(q))+'">'+ic("bolt")+esc(t("addSub"))+"</a>":"";
       return'<div class="al">'+(appImg(a.n)||'<span class="app-badge '+esc(c)+'">'+esc(String(a.n).slice(0,1).toUpperCase())+"</span>")+"<span>"+esc(a.n)+"</span>"+(a.r?'<span class="t">REC</span>':"")
         +'<span class="acts"><a class="mini" href="'+esc(a.u)+'" target="_blank" rel="noopener">'+ic("download")+esc(t("inst"))+"</a>"+add+"</span></div>"}).join("");
     return'<div class="grp'+(hot?" hot":"")+(open?"":" collapsed")+'"><h4 role="button" tabindex="0" aria-expanded="'+open+'">'+ic(g.i)+esc(g.p)+(hot?' <span style="color:var(--p)">★</span>':"")+ic("chevron-down","chev")+'</h4><div class="gb"><div>'+rows+"</div></div></div>"}).join("");

@@ -205,13 +205,18 @@ function qrSvg(text){
 function qr(txt){const svg=qrSvg(txt);if(!svg){toast("QR: too long");return}window.__lastQr=txt;$("qr").innerHTML=svg;$("md").classList.add("open")}
 function closeQr(){$("md").classList.remove("open")}
 
+function importHref(app){
+  // Happ reads the nested HTTP(S) URL verbatim. Other clients use encoded placeholders.
+  const encodedUrl=encodeURIComponent(subUrl);
+  const values={R:subUrl,U:encodedUrl,E:encodedUrl,T:encodeURIComponent(subTitle)};
+  return app.s.replace(/\{([RUET])\}/g,(_,key)=>values[key]);
+}
 function renderQi(){
-  const U=encodeURIComponent(subUrl),T=encodeURIComponent(subTitle),cur=plat();
+  const cur=plat();
   const ok=QI.filter(q=>!cur||!q.o||q.o.indexOf(cur)>-1);
-  const mk=q=>q.s.replace("{U}",U).replace("{E}",U).replace("{T}",T);
   const sm=$("btnSmart");
-  if(ok.length){const f=ok[0];sm.style.display="";sm.href=mk(f);sm.innerHTML=(appImg(f.n,"app-img sm")||ic(f.i))+" "+esc(t("smart"))+" "+esc(f.n)}else sm.style.display="none";
-  $("qi").innerHTML=ok.slice(1).map(q=>'<a href="'+esc(mk(q))+'">'+(appImg(q.n,"app-img sm")||ic(q.i))+" "+esc(q.n)+"</a>").join("")}
+  if(ok.length){const f=ok[0];sm.style.display="";sm.href=importHref(f);sm.innerHTML=(appImg(f.n,"app-img sm")||ic(f.i))+" "+esc(t("smart"))+" "+esc(f.n)}else sm.style.display="none";
+  $("qi").innerHTML=ok.slice(1).map(q=>'<a href="'+esc(importHref(q))+'">'+(appImg(q.n,"app-img sm")||ic(q.i))+" "+esc(q.n)+"</a>").join("")}
 function guideHtml(tk,ik,icon,open){return'<details class="gd"'+(open?" open":"")+"><summary>"+ic(icon)+esc(t(tk))+"</summary><"+(ik==="g1"?"ol":"ul")+">"+t(ik).map(x=>"<li>"+esc(x)+"</li>").join("")+"</"+(ik==="g1"?"ol":"ul")+"></details>"}
 function renderGuide(){$("guide").innerHTML=guideHtml("g1t","g1","wand-magic-sparkles",false)+guideHtml("g2t","g2","screwdriver-wrench",false)}
 
@@ -233,12 +238,12 @@ function renderList(){
   box.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>copy(links[+b.dataset.c]));
   box.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>qr(links[+b.dataset.q]))}
 function renderApps(){
-  const cur=plat(),order=["iOS","Android","Windows","macOS","Linux"],U=encodeURIComponent(subUrl),T=encodeURIComponent(subTitle);
+  const cur=plat(),order=["iOS","Android","Windows","macOS","Linux"];
   const sorted=[...APPS].sort((a,b)=>a.p===cur?-1:b.p===cur?1:order.indexOf(a.p)-order.indexOf(b.p));
   const anyHot=sorted.some(g=>g.p===cur);
   $("apps").innerHTML=sorted.map((g,gi)=>{const hot=g.p===cur,open=hot||(!anyHot&&gi===0);
     const rows=g.a.map(a=>{let c=String(a.n).toLowerCase().replace(/[^a-z0-9]/g,"");c=({v2rayng:"v2ray",v2rayn:"v2ray",shadowrocket:"shadow"})[c]||c;
-      const q=QI.find(x=>x.n===a.n),add=q?'<a class="mini pri" href="'+esc(q.s.replace("{U}",U).replace("{E}",U).replace("{T}",T))+'">'+ic("bolt")+esc(t("addSub"))+"</a>":"";
+      const q=QI.find(x=>x.n===a.n),add=q?'<a class="mini pri" href="'+esc(importHref(q))+'">'+ic("bolt")+esc(t("addSub"))+"</a>":"";
       return'<div class="al">'+(appImg(a.n)||'<span class="app-badge '+esc(c)+'">'+esc(String(a.n).slice(0,1).toUpperCase())+"</span>")+"<span>"+esc(a.n)+"</span>"+(a.r?'<span class="t">REC</span>':"")
         +'<span class="acts"><a class="mini" href="'+esc(a.u)+'" target="_blank" rel="noopener">'+ic("download")+esc(t("inst"))+"</a>"+add+"</span></div>"}).join("");
     return'<div class="grp'+(hot?" hot":"")+(open?"":" collapsed")+'"><h4 role="button" tabindex="0" aria-expanded="'+open+'">'+ic(g.i)+esc(g.p)+(hot?' <span style="color:var(--p)">★</span>':"")+ic("chevron-down","chev")+'</h4><div class="gb"><div>'+rows+"</div></div></div>"}).join("");

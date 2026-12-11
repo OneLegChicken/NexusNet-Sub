@@ -1,6 +1,9 @@
 [Uploading CHANGELOG.md…]()
 # Changelog
 
+## 3.5.4
+- Fix Happ one-tap imports by passing the subscription URL directly in both templates.
+
 ## 3.5.3
 - Preserve embedded IranNastaliq TTF fonts and the saved font size when updating or reinstalling a theme.
 
