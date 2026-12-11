@@ -1,3 +1,12 @@
+@font-face {
+  font-family: "IranNastaliq 2";
+  src: url("/fonts/irannastaliq2.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF;
+}
+:root[lang="fa"] { --font: "IranNastaliq 2", "Vazirmatn", "Inter", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
 :root{--font:"Vazirmatn","Inter",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
 --p:#22d3ee;--p2:#3b82f6;--pg:rgba(34,211,238,.14);--bg:#020617;--sf:rgba(10,18,38,.6);--sf2:rgba(8,14,28,.92);
 --bd:rgba(100,180,255,.14);--tx:#f0f9ff;--mu:#93a9bd;--ok:#34d399;--wn:#fbbf24;--er:#f87171;--r:18px;--l1:#67e8f9;--l2:#06b6d4}

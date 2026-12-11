@@ -3,13 +3,22 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="img-src 'self' data:">
+<meta http-equiv="Content-Security-Policy" content="img-src 'self' data:; font-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="color-scheme" content="dark light"/>
 <!-- NexusNet-Sub v3.5.1 -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2306b6d4'/%3E%3Cpath d='M8 16h16M16 8v16' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E"/>
 <title>{{ .subTitle }}</title>
 <style>
+@font-face {
+  font-family: "IranNastaliq 2";
+  src: url("/fonts/irannastaliq2.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200D, U+FB50-FDFF, U+FE70-FEFF;
+}
+:root[lang="fa"] { --font: "IranNastaliq 2", "Vazirmatn", "Inter", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
 :root{--font:"Vazirmatn","Inter",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
 --p:#22d3ee;--p2:#3b82f6;--pg:rgba(34,211,238,.14);--bg:#020617;--sf:rgba(10,18,38,.6);--sf2:rgba(8,14,28,.92);
 --bd:rgba(100,180,255,.14);--tx:#f0f9ff;--mu:#93a9bd;--ok:#34d399;--wn:#fbbf24;--er:#f87171;--r:18px;--l1:#67e8f9;--l2:#06b6d4}

@@ -28,7 +28,7 @@
 | ⏱ **Live countdown** | Days · hours · minutes · seconds, ticking. Jalali (Persian) dates. A plain-language headline: *"Only 5 days left"*, *"75% of your data left"*. |
 | ⚡ **One-tap import** | Detects Android / iOS / Windows / macOS / Linux and offers the right app first (Happ, Hiddify, V2Box, v2rayNG). Per-app **Install** and **Add** buttons. |
 | 📱 **Mobile-first** | Light / dark / auto theme, fa / en, reduced-motion aware, pinch-zoom allowed, icon buttons have labels. Tested from 360 px up. |
-| 🔌 **Works offline** | Zero third-party requests: no Google Fonts, no Font Awesome CDN, no QR CDN. Icons are inline SVG, the QR generator is built in, text uses the system font stack. The optional logo is loaded from the subscription page’s own origin. |
+| 🔌 **Works offline** | Zero third-party requests: no Google Fonts, no Font Awesome CDN, no QR CDN. Icons are inline SVG, the QR generator is built in, the optional logo and Persian web font load from the subscription page’s own origin. |
 | 🖥 **Terminal manager** | `nxt-sub` — install, update, roll back, re-brand (title, bot, support, renew, channel, notice, accent, logo…) without touching a file. |
 | 🔒 **Safe by design** | All dynamic text is escaped, URL schemes are validated, settings are JSON-escaped on injection (never evaluated as code), downloads are checksum-verified, every change makes a backup. |
 
@@ -77,6 +77,10 @@ After installing, open the panel → **Settings → Subscription** and set **Sub
 
 It writes `subscription/index.html` inside your `CUSTOM_TEMPLATES_DIRECTORY` (default `/var/lib/pasarguard/templates`), adds that variable to `/opt/pasarguard/.env` only if it is missing, **never overrides a templates directory you already use**, and offers to point `SUBSCRIPTION_PAGE_TEMPLATE` to `subscription/index.html` if it points elsewhere.
 </details>
+
+### Persian font
+
+Both templates use IranNastaliq 2 for Persian script when the font is available. If your license permits web hosting, serve the version 2.001 TTF from the [Fontyab download](https://www.fontyab.com/1861/irannastaliq2.html) at `/fonts/irannastaliq2.ttf` on the same origin as the subscription page. Set the response content type to `font/ttf`. The file is optional, and the page falls back to system fonts while it loads or if it is unavailable.
 
 ### Downloads and updates
 
