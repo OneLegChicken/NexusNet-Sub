@@ -135,6 +135,9 @@ Everything the page shows can be changed from the terminal, and **every change i
 | `lang` | `fa` · `en` | Default language for first-time visitors |
 | `theme` | `auto` · `dark` · `light` | Default theme for first-time visitors |
 | `pgcells` | `xui` · `simple` | PasarGuard stat cells (see below) |
+| `fasize` | `140` | IranNastaliq glyph size as a percentage. Range 100–160, default 125. |
+
+Update the manager and use `sudo nxt-sub set fasize 140`, or choose **Brand & texts → Persian font size**. Changing the size keeps the existing embedded font. Restart 3x-ui if the subscription page still shows the previous size.
 
 ```bash
 sudo nxt-sub set title "NexusNet VIP"

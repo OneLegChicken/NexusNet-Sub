@@ -2,7 +2,7 @@
 # NexusNet Sub Manager — install, brand and maintain the NexusNet subscription themes
 # for 3x-ui (Sanaei) and PasarGuard.   https://github.com/OneLegChicken/NexusNet-Sub
 set -uo pipefail
-VERSION="3.5.1"
+VERSION="3.5.2"
 REF="${NXT_REF:-}"
 BASE=""
 
@@ -42,12 +42,12 @@ kv(){ printf "  ${M}%-13s${N} %s\n" "$1" "$2"; }
 dot_on(){ printf '%s●%s' "$G" "$N"; }; dot_off(){ printf '%s○%s' "$M" "$N"; }
 
 # ───────────────────────── config ─────────────────────────
-KEYS=(title bot support renew channel notice footer accent logo lang theme pgcells)
+KEYS=(title bot support renew channel notice footer accent logo lang theme pgcells fasize)
 declare -A VAR=([title]=PROFILE_TITLE [bot]=TELEGRAM_BOT [support]=SUPPORT_URL [renew]=RENEW_URL [channel]=CHANNEL_URL
-  [notice]=NOTICE [footer]=FOOTER [accent]=ACCENT [logo]=LOGO_URL [lang]=LANG_DEFAULT [theme]=THEME_DEFAULT [pgcells]=PG_CELLS)
+  [notice]=NOTICE [footer]=FOOTER [accent]=ACCENT [logo]=LOGO_URL [lang]=LANG_DEFAULT [theme]=THEME_DEFAULT [pgcells]=PG_CELLS [fasize]=FA_SIZE)
 declare -A LABEL=([title]="Sub title" [bot]="Telegram bot" [support]="Support link" [renew]="Renew link" [channel]="Channel link"
   [notice]="Top notice" [footer]="Footer text" [accent]="Accent color" [logo]="Logo URL" [lang]="Default language"
-  [theme]="Default theme" [pgcells]="PasarGuard cells")
+  [theme]="Default theme" [pgcells]="PasarGuard cells" [fasize]="Persian font size")
 declare -A DESC=(
   [title]="Name shown at the top of the page and in the browser tab (empty = panel name)"
   [bot]="Your bot username, e.g. @MyBot — used for Renew and Support when those links are empty"
@@ -60,10 +60,11 @@ declare -A DESC=(
   [logo]="Same-origin image path or HTTPS URL (PNG/SVG/WebP)"
   [lang]="Language for first-time visitors: fa or en (visitors can still switch)"
   [theme]="First-visit theme: auto (follow phone), dark or light"
-  [pgcells]="xui = same four labels as 3x-ui (PasarGuard sends one total number) · simple = Used / Left / Used% / Left%")
+  [pgcells]="xui = same four labels as 3x-ui (PasarGuard sends one total number) · simple = Used / Left / Used% / Left%"
+  [fasize]="IranNastaliq glyph size in percent (100–160, default 125)")
 
 reset_cfg_vars(){ PROFILE_TITLE=""; TELEGRAM_BOT=""; SUPPORT_URL=""; RENEW_URL=""; CHANNEL_URL=""; NOTICE=""; FOOTER=""
-  ACCENT=""; LOGO_URL=""; LANG_DEFAULT="fa"; THEME_DEFAULT="auto"; PG_CELLS="xui"; }
+  ACCENT=""; LOGO_URL=""; LANG_DEFAULT="fa"; THEME_DEFAULT="auto"; PG_CELLS="xui"; FA_SIZE="125"; }
 # Decode the assignments produced by Bash printf %q without evaluating them.
 decode_setting(){
   local raw="$1" escape ansi=0
@@ -152,6 +153,8 @@ check_val(){ local k="$1" v="$2"
     lang)    [[ "$v" =~ ^(fa|en)$ ]] || { warn "use fa or en"; return 1; };;
     theme)   [[ "$v" =~ ^(auto|dark|light)$ ]] || { warn "use auto, dark or light"; return 1; };;
     pgcells) [[ "$v" =~ ^(xui|simple)$ ]] || { warn "use xui or simple"; return 1; };;
+    fasize)  [[ "$v" =~ ^[0-9]{3}$ ]] && (( 10#$v >= 100 && 10#$v <= 160 )) ||
+               { warn "Persian font size must be a whole number from 100 to 160"; return 1; };;
     title|footer) (( ${#v} <= 120 )) || { warn "max 120 characters"; return 1; };;
     notice)  (( ${#v} <= 300 )) || { warn "max 300 characters"; return 1; };;
   esac
@@ -179,10 +182,38 @@ inject_theme(){ local file="$1"; load_cfg; [[ -f "$file" ]] || return 1
   local lg="$LOGO_URL" ac="$ACCENT"; logo_ok "$lg" || lg=""; [[ "$ac" =~ ^#[0-9a-fA-F]{6}$ ]] || ac=""
   local json tmp
   json="{\"profileTitle\":$(json_str "$PROFILE_TITLE"),\"supportUrl\":$(json_str "$sup"),\"renewUrl\":$(json_str "$ren"),\"channelUrl\":$(json_str "$ch"),\"accent\":$(json_str "$ac"),\"logo\":$(json_str "$lg"),\"notice\":$(json_str "$NOTICE"),\"footer\":$(json_str "$FOOTER"),\"lang\":$(json_str "$LANG_DEFAULT"),\"theme\":$(json_str "$THEME_DEFAULT"),\"pgCells\":$(json_str "$PG_CELLS")}"
-  tmp="$(mktemp)"
-  NXT_JSON="$json" awk 'BEGIN{j=ENVIRON["NXT_JSON"]} /\/\*NXT_CFG_BEGIN\*\//{print;print "const CONFIG=" j ";";skip=1;next} /\/\*NXT_CFG_END\*\//{skip=0} !skip{print}' "$file" > "$tmp"
-  grep -q 'const CONFIG=' "$tmp" || { rm -f "$tmp"; warn "inject failed for $file (not a NexusNet theme?)"; return 1; }
-  cat "$tmp" > "$file"; rm -f "$tmp"; }
+  tmp="$(mktemp)" || return 1
+  if ! NXT_JSON="$json" awk -v fa_size="$FA_SIZE" '
+    /\/\*NXT_CFG_BEGIN\*\// {
+      print
+      print "const CONFIG=" ENVIRON["NXT_JSON"] ";"
+      skip_config=1
+      next
+    }
+    /\/\*NXT_CFG_END\*\// { skip_config=0 }
+    skip_config { next }
+
+    /^[[:space:]]*@font-face[[:space:]]*\{[[:space:]]*$/ { in_face=1 }
+    in_face && /^[[:space:]]*font-family:[[:space:]]*"IranNastaliq 2";[[:space:]]*$/ { is_persian_face=1 }
+    is_persian_face && /^[[:space:]]*size-adjust:[[:space:]]*/ { next }
+    in_face && /^[[:space:]]*\}[[:space:]]*$/ {
+      if (is_persian_face) print "  size-adjust: " fa_size "%;"
+      in_face=0
+      is_persian_face=0
+    }
+    { print }
+  ' "$file" > "$tmp" || ! grep -q 'const CONFIG=' "$tmp"; then
+    rm -f -- "$tmp"
+    warn "could not apply settings to $file"
+    return 1
+  fi
+  if ! cat "$tmp" > "$file"; then
+    rm -f -- "$tmp"
+    warn "could not write $file"
+    return 1
+  fi
+  rm -f -- "$tmp"
+}
 
 # ───────────────────────── network / files ─────────────────────────
 # A full commit ID makes the payload and its manifest refer to the same snapshot.

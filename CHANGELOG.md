@@ -1,6 +1,9 @@
 [Uploading CHANGELOG.md…]()
 # Changelog
 
+## 3.5.2
+- Add a Persian font size setting to the manager. Adjusting the size preserves an embedded IranNastaliq font.
+
 ## 3.5.1
 - Install the manager from a reviewed local checkout. Remote theme installs and manager updates require a full commit SHA from the OneLegChicken fork and a matching SHA-256 checksum.
 - Read existing settings without running them as shell code.
