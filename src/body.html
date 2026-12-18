@@ -15,7 +15,7 @@
     </div>
   </div>
 
-  <div id="ann" class="ann">[[i:bullhorn]]<span id="annTxt"></span></div>
+  <div id="ann" class="ann">[[i:bullhorn]]<span id="annTxt"></span><a id="annMore" href="#" target="_blank" rel="noopener" style="display:none"></a></div>
   <div id="warnVol" class="warn vol">[[i:triangle-exclamation]]<span id="warnVolTxt"></span></div>
   <div id="warnExp" class="warn exp">[[i:hourglass-end]]<span id="warnExpTxt"></span></div>
 
@@ -30,6 +30,8 @@
       <div class="usage">
         <div class="ring-col">
           <div class="orb3d" id="orb">
+            <span class="orb-halo" aria-hidden="true"></span>
+            <span class="orb-spark" aria-hidden="true"></span>
             <div class="orb-shadow"></div>
             <div class="ring-wrap" id="ringWrap">
               <svg viewBox="0 0 120 120" role="img" aria-hidden="true">
@@ -50,6 +52,8 @@
                 <path id="domeT" fill="url(#liqT)" opacity=".92"/>
                 <path d="M 27 46 A 36 36 0 0 1 50 26" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round" fill="none"/>
               </svg>
+              <span class="orb-shine" aria-hidden="true"></span>
+              <span class="orb-dot" id="ringDot" aria-hidden="true"></span>
               <div class="orb-spec"></div>
               <div class="ring-center"><div class="pct" id="pctT">—</div></div>
             </div>

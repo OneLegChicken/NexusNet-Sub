@@ -2,7 +2,7 @@
 # NexusNet Sub Manager — install, brand and maintain the NexusNet subscription themes
 # for 3x-ui (Sanaei) and PasarGuard.   https://github.com/OneLegChicken/NexusNet-Sub
 set -uo pipefail
-VERSION="3.5.3"
+VERSION="3.6.3"
 REF="${NXT_REF:-}"
 BASE=""
 
@@ -60,7 +60,7 @@ declare -A DESC=(
   [logo]="Same-origin image path or HTTPS URL (PNG/SVG/WebP)"
   [lang]="Language for first-time visitors: fa or en (visitors can still switch)"
   [theme]="First-visit theme: auto (follow phone), dark or light"
-  [pgcells]="xui = same four labels as 3x-ui (PasarGuard sends one total number) · simple = Used / Left / Used% / Left%"
+  [pgcells]="Legacy PasarGuard setting. Current templates show Used, Remaining, Total used, and Daily average."
   [fasize]="IranNastaliq glyph size in percent (100–160, default 125)")
 
 reset_cfg_vars(){ PROFILE_TITLE=""; TELEGRAM_BOT=""; SUPPORT_URL=""; RENEW_URL=""; CHANNEL_URL=""; NOTICE=""; FOOTER=""
@@ -334,7 +334,11 @@ install_pg(){ local f; f="$(pg_file)"; get_theme pasarguard-nexusnet.html; place
   if [[ -f "$PG_ENV" ]]; then
     [[ -n "$(env_get CUSTOM_TEMPLATES_DIRECTORY)" ]] || { echo "CUSTOM_TEMPLATES_DIRECTORY=\"$(pg_tpl_dir)/\"" >> "$PG_ENV"; ok "added CUSTOM_TEMPLATES_DIRECTORY to $PG_ENV"; }
     local cur; cur="$(env_get SUBSCRIPTION_PAGE_TEMPLATE)"
-    if [[ -n "$cur" && "$cur" != "subscription/index.html" ]]; then
+    if [[ -z "$cur" ]]; then
+      backup "$PG_ENV" && env_set SUBSCRIPTION_PAGE_TEMPLATE "subscription/index.html" ||
+        die "could not set subscription template in $PG_ENV"
+      ok "set SUBSCRIPTION_PAGE_TEMPLATE in $PG_ENV"
+    elif [[ "$cur" != "subscription/index.html" ]]; then
       warn "SUBSCRIPTION_PAGE_TEMPLATE is '$cur' (the theme lives in subscription/index.html)"
       confirm "  Point it to subscription/index.html?" && { backup "$PG_ENV"; env_set SUBSCRIPTION_PAGE_TEMPLATE "subscription/index.html"; ok "updated"; }
     fi

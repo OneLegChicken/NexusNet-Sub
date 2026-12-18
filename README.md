@@ -1,16 +1,16 @@
 [Uploading README.md…]()
 <div align="center">
 
-<img src="banner.png" alt="NexusNet Sub" width="100%">
+<img src="docs/banner.png" alt="NexusNet Sub" width="100%">
 
 # NexusNet Sub
 
 **Beautiful, fast, CDN-free subscription pages for [3x-ui (Sanaei)](https://github.com/MHSanaei/3x-ui) and [PasarGuard](https://github.com/PasarGuard/panel)**
 
-![version](https://img.shields.io/badge/version-3.5.1-22d3ee?style=for-the-badge&labelColor=0b1220)
+![version](https://img.shields.io/badge/version-3.6.3-22d3ee?style=for-the-badge&labelColor=0b1220)
 ![panels](https://img.shields.io/badge/3x--ui%20%C2%B7%20PasarGuard-supported-2563eb?style=for-the-badge&labelColor=0b1220)
 ![cdn](https://img.shields.io/badge/CDN-none-10b981?style=for-the-badge&labelColor=0b1220)
-![size](https://img.shields.io/badge/single%20file-~100%20KB-f59e0b?style=for-the-badge&labelColor=0b1220)
+![size](https://img.shields.io/badge/single%20file-~120%20KB-f59e0b?style=for-the-badge&labelColor=0b1220)
 ![lang](https://img.shields.io/badge/fa%20%C2%B7%20en-RTL%20ready-a855f7?style=for-the-badge&labelColor=0b1220)
 
 **English** · [فارسی](README.fa.md)
@@ -26,7 +26,7 @@
 | 🫧 **Liquid-glass volume orb** | Water level = remaining data. Tilt your phone (or move the mouse) and the glass tilts with it, tap it to make waves. Unlimited = a full glass that sloshes over the rim. |
 | 🚦 **Status you can feel** | Blue when everything is fine. The **whole page turns red** — background, buttons, orb — when the service is disabled, the quota is used up or it has expired. |
 | ⏱ **Live countdown** | Days · hours · minutes · seconds, ticking. Jalali (Persian) dates. A plain-language headline: *"Only 5 days left"*, *"75% of your data left"*. |
-| ⚡ **One-tap import** | Detects Android / iOS / Windows / macOS / Linux and offers the right app first (Happ, Hiddify, V2Box, v2rayNG). Per-app **Install** and **Add** buttons. |
+| ⚡ **One-tap import** | Detects Android / iOS / Windows / macOS / Linux and offers the right app first (Happ, Hiddify, V2Box, v2rayNG). Quick Add shows two apps when available. PasarGuard can supply its own list, with per-app **Install** and **Add** buttons. |
 | 📱 **Mobile-first** | Light / dark / auto theme, fa / en, reduced-motion aware, pinch-zoom allowed, icon buttons have labels. Tested from 360 px up. |
 | 🔌 **Works offline** | Zero third-party requests: no Google Fonts, no Font Awesome CDN, no QR CDN. Icons are inline SVG, the QR generator is built in, the optional logo and Persian web font load from the subscription page’s own origin. |
 | 🖥 **Terminal manager** | `nxt-sub` — install, update, roll back, re-brand (title, bot, support, renew, channel, notice, accent, logo…) without touching a file. |
@@ -40,9 +40,9 @@
 
 | Normal | Unlimited | Problem → red |
 |:--:|:--:|:--:|
-| <img src="xui_blue.png" width="250"> | <img src="xui_unlimited.png" width="250"> | <img src="xui_red.png" width="250"> |
+| <img src="docs/xui_blue.png" width="250"> | <img src="docs/xui_unlimited.png" width="250"> | <img src="docs/xui_red.png" width="250"> |
 | **PasarGuard** | **Light theme** | **Apps** |
-| <img src="pg.png" width="250"> | <img src="light.png" width="250"> | <img src="apps.png" width="250"> |
+| <img src="docs/pg.png" width="250"> | <img src="docs/light.png" width="250"> | <img src="docs/apps.png" width="250"> |
 
 </div>
 
@@ -75,7 +75,7 @@ After installing, open the panel → **Settings → Subscription** and set **Sub
 <details>
 <summary><b>PasarGuard: what the installer does</b></summary>
 
-It writes `subscription/index.html` inside your `CUSTOM_TEMPLATES_DIRECTORY` (default `/var/lib/pasarguard/templates`), adds that variable to `/opt/pasarguard/.env` only if it is missing, **never overrides a templates directory you already use**, and offers to point `SUBSCRIPTION_PAGE_TEMPLATE` to `subscription/index.html` if it points elsewhere.
+It writes `subscription/index.html` inside your `CUSTOM_TEMPLATES_DIRECTORY` (default `/var/lib/pasarguard/templates`), adds that variable to `/opt/pasarguard/.env` only if it is missing, **never overrides a templates directory you already use**, sets an empty or missing subscription template to `subscription/index.html`, and offers to point `SUBSCRIPTION_PAGE_TEMPLATE` to `subscription/index.html` if it points elsewhere.
 </details>
 
 ### Persian font
@@ -101,7 +101,7 @@ For an existing installation, run the new local installer once to replace the ol
 
 <div align="center">
 
-<img src="terminal_menu.png" width="49%"> <img src="terminal_settings.png" width="49%">
+<img src="docs/terminal_menu.png" width="49%"> <img src="docs/terminal_settings.png" width="49%">
 
 </div>
 
@@ -134,7 +134,6 @@ Everything the page shows can be changed from the terminal, and **every change i
 | `logo` | `/logo.png` | Square logo next to the title |
 | `lang` | `fa` · `en` | Default language for first-time visitors |
 | `theme` | `auto` · `dark` · `light` | Default theme for first-time visitors |
-| `pgcells` | `xui` · `simple` | PasarGuard stat cells (see below) |
 | `fasize` | `140` | IranNastaliq glyph size as a percentage. Range 100–160, default 125. |
 
 Update the manager and use `sudo nxt-sub set fasize 140`, or choose **Brand & texts → Persian font size**. Changing the size keeps the existing embedded font. Restart 3x-ui if the subscription page still shows the previous size.
@@ -156,8 +155,7 @@ Both panels share the same layout. They differ only in the data the panel hands 
 | | 3x-ui (Sanaei) | PasarGuard |
 |---|---|---|
 | Download / Upload | ✅ separate numbers | ❌ one total number only |
-| Stat cells | Downloaded · Uploaded · Used · Remaining | Same four labels (`pgcells=xui`, default): *Downloaded* shows the total used, *Uploaded* shows `—` |
-| Alternative | – | `pgcells=simple`: Used · Remaining · Used % · Remaining % |
+| Stat cells | Downloaded · Uploaded · Used · Remaining | Used · Remaining · Total used · Daily average |
 | Status | enabled / expiry / quota | real status (`active`, `limited`, `expired`, `disabled`, `on_hold`) |
 
 

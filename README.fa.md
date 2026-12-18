@@ -1,16 +1,16 @@
 [Uploading README.fa.md…]()
 <div align="center">
 
-<img src="banner.png" alt="NexusNet Sub" width="100%">
+<img src="docs/banner.png" alt="NexusNet Sub" width="100%">
 
 # NexusNet Sub
 
 **صفحه‌ی اشتراک شیک، سریع و بدون CDN برای [3x-ui (ثنایی)](https://github.com/MHSanaei/3x-ui) و [PasarGuard (پاسارگارد)](https://github.com/PasarGuard/panel)**
 
-![version](https://img.shields.io/badge/version-3.5.1-22d3ee?style=for-the-badge&labelColor=0b1220)
+![version](https://img.shields.io/badge/version-3.6.3-22d3ee?style=for-the-badge&labelColor=0b1220)
 ![panels](https://img.shields.io/badge/3x--ui%20%C2%B7%20PasarGuard-supported-2563eb?style=for-the-badge&labelColor=0b1220)
 ![cdn](https://img.shields.io/badge/CDN-none-10b981?style=for-the-badge&labelColor=0b1220)
-![size](https://img.shields.io/badge/single%20file-~100%20KB-f59e0b?style=for-the-badge&labelColor=0b1220)
+![size](https://img.shields.io/badge/single%20file-~120%20KB-f59e0b?style=for-the-badge&labelColor=0b1220)
 ![lang](https://img.shields.io/badge/fa%20%C2%B7%20en-RTL%20ready-a855f7?style=for-the-badge&labelColor=0b1220)
 
 [English](README.md) · **فارسی**
@@ -42,9 +42,9 @@
 
 | عادی | نامحدود | مشکل ← قرمز |
 |:--:|:--:|:--:|
-| <img src="xui_blue.png" width="250"> | <img src="xui_unlimited.png" width="250"> | <img src="xui_red.png" width="250"> |
+| <img src="docs/xui_blue.png" width="250"> | <img src="docs/xui_unlimited.png" width="250"> | <img src="docs/xui_red.png" width="250"> |
 | **پاسارگارد** | **تم روشن** | **برنامه‌ها** |
-| <img src="pg.png" width="250"> | <img src="light.png" width="250"> | <img src="apps.png" width="250"> |
+| <img src="docs/pg.png" width="250"> | <img src="docs/light.png" width="250"> | <img src="docs/apps.png" width="250"> |
 
 </div>
 
@@ -85,7 +85,7 @@ sudo nxt-sub install pg --file ./pasarguard-nexusnet.html    # PasarGuard
 <details>
 <summary><b>پاسارگارد: نصب‌کننده چی کار می‌کنه؟</b></summary>
 
-فایل `subscription/index.html` رو توی `CUSTOM_TEMPLATES_DIRECTORY` (پیش‌فرض `/var/lib/pasarguard/templates`) می‌نویسه، اگه این متغیر توی `/opt/pasarguard/.env` نباشه اضافه‌اش می‌کنه، **پوشه‌ی قالبی که از قبل استفاده می‌کنی رو هیچ‌وقت عوض نمی‌کنه**، و اگه `SUBSCRIPTION_PAGE_TEMPLATE` جای دیگه‌ای اشاره کنه پیشنهاد می‌ده درستش کنه.
+فایل `subscription/index.html` رو توی `CUSTOM_TEMPLATES_DIRECTORY` (پیش‌فرض `/var/lib/pasarguard/templates`) می‌نویسه، اگه این متغیر توی `/opt/pasarguard/.env` نباشه اضافه‌اش می‌کنه، **پوشه‌ی قالبی که از قبل استفاده می‌کنی رو هیچ‌وقت عوض نمی‌کنه**، و اگر متغیر قالب تعریف نشده باشد آن را روی `subscription/index.html` می‌گذارد. اگه `SUBSCRIPTION_PAGE_TEMPLATE` جای دیگه‌ای اشاره کنه پیشنهاد می‌ده درستش کنه.
 </details>
 
 ### فونت فارسی
@@ -113,7 +113,7 @@ sudo nxt-sub --ref "$commit"
 
 <div align="center">
 
-<img src="terminal_menu.png" width="49%"> <img src="terminal_settings.png" width="49%">
+<img src="docs/terminal_menu.png" width="49%"> <img src="docs/terminal_settings.png" width="49%">
 
 </div>
 
@@ -148,7 +148,6 @@ sudo nxt-sub --ref "$commit"
 | `logo` | `/logo.png` | لوگوی مربعی کنار عنوان |
 | `lang` | `fa` · `en` | زبان پیش‌فرض برای بازدیدکننده‌ی جدید |
 | `theme` | `auto` · `dark` · `light` | تم پیش‌فرض برای بازدیدکننده‌ی جدید |
-| `pgcells` | `xui` · `simple` | کادرهای آمار پاسارگارد (پایین‌تر) |
 | `fasize` | `140` | اندازهٔ حروف ایران‌نستعلیق برحسب درصد، از ۱۰۰ تا ۱۶۰ با پیش‌فرض ۱۲۵ |
 
 مدیر را به‌روزرسانی کنید و دستور `sudo nxt-sub set fasize 140` را اجرا کنید یا از منوی **برند و متن‌ها** گزینهٔ اندازهٔ فونت فارسی را انتخاب کنید. این تغییر فونت تعبیه‌شده را حفظ می‌کند. اگر صفحه هنوز اندازهٔ قبلی را نشان می‌دهد، 3x-ui را دوباره راه‌اندازی کنید.
@@ -174,8 +173,7 @@ sudo nxt-sub set accent "#a855f7"
 | | 3x-ui (ثنایی) | PasarGuard (پاسارگارد) |
 |---|---|---|
 | دانلود / آپلود | ✅ جدا | ❌ فقط یک عدد کل |
-| کادرهای آمار | دانلود شده · آپلود شده · مصرف‌شده · باقی‌مانده | همون چهار برچسب (`pgcells=xui` پیش‌فرض): «دانلود شده» کل مصرف رو نشون می‌ده و «آپلود شده» `—` |
-| حالت دیگه | – | `pgcells=simple`: مصرف‌شده · باقی‌مانده · ٪ مصرف · ٪ مانده |
+| کادرهای آمار | دریافت · ارسال · مصرف · باقی‌مانده | مصرف · باقی‌مانده · کل مصرف · میانگین روزانه |
 | وضعیت | فعال / انقضا / حجم | وضعیت واقعی (`active`، `limited`، `expired`، `disabled`، `on_hold`) |
 
 
