@@ -84,7 +84,7 @@ Both templates embed [B Nazanin Regular 2.01](https://www.fontyab.com/download?i
 
 ### Downloads and updates
 
-Use the full 40-character SHA of a reviewed commit in [this fork](https://github.com/OneLegChicken/NexusNet-Sub). Branch names, tags, and alternate download hosts are unsupported. The manager stops if a download or its SHA-256 entry is missing or fails verification.
+Run `sudo nxt-sub update` to update the manager and all installed NexusNet themes. This trusts the current contents of this fork’s `main` branch. The manager resolves one commit, checks SHA-256 for each download, and reapplies saved settings and fonts before replacing files. Uninstalled panels are skipped. To select a specific snapshot, use a full commit SHA as shown below.
 
 ```bash
 commit=$(git rev-parse HEAD)
@@ -117,7 +117,7 @@ Everything the page shows can be changed from the terminal, and **every change i
 | `nxt-sub restore xui\|pg` | Roll back to the last backup |
 | `nxt-sub doctor` | Diagnose permissions, `.env`, template paths, versions, connectivity |
 | `nxt-sub fix` | Auto-fix the common problems the doctor finds |
-| `nxt-sub status` · `update` · `version` | Overview · self-update with a commit SHA · version |
+| `nxt-sub status` · `update` · `version` | Overview · update manager and installed themes · version |
 
 ### What you can customize
 
