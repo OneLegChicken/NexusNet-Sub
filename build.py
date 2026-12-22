@@ -62,7 +62,7 @@ body=re.sub(r"\[\[i:([a-z0-9-]+)\]\]",lambda m:'<svg class="i" aria-hidden="true
 def page(title,data):
     js=S("main.js").replace("/*@@DATA@@*/",data).replace("/*@@JALALI@@*/",blk("JALALI")).replace("/*@@APPS@@*/",blk("APPS")).replace("/*@@HOSTX@@*/",blk("HOSTX")).replace("/*@@APP_ICONS@@*/",_app_icons())
     return ('<!DOCTYPE html>\n<html lang="fa" dir="rtl" data-theme="dark">\n<head>\n<meta charset="UTF-8"/>\n'
-      '<meta name="referrer" content="no-referrer">\n<meta http-equiv="Content-Security-Policy" content="img-src \'self\' data:; font-src \'self\' data:">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>\n<meta name="color-scheme" content="dark light"/>\n<meta name="theme-color" content="#020617"/>\n'
+      '<meta name="referrer" content="no-referrer">\n<meta http-equiv="Content-Security-Policy" content="base-uri \'none\'; object-src \'none\'; frame-src \'none\'; form-action \'none\'; connect-src \'self\'; worker-src \'none\'; script-src-attr \'none\'; img-src \'self\' data:; font-src \'self\' data:">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>\n<meta name="color-scheme" content="dark light"/>\n<meta name="theme-color" content="#020617"/>\n'
       '<!-- NexusNet-Sub v%s -->\n<link rel="icon" href="%s"/>\n<title>%s</title>\n<style>\n%s\n</style>\n</head>\n<body>\n%s\n<script>\n%s\n</script>\n<script>\n%s\n%s\n</script>\n</body>\n</html>\n')%(VERSION,FAV,title,css,body,qr,FONT,js)
 def _app_icons():
     import glob,base64,io
@@ -81,4 +81,4 @@ def _app_icons():
     return ",".join(items)
 out=os.path.join(H,"out");os.makedirs(out,exist_ok=True)
 for fn,title,data in(("xui-nexusnet.html","{{ .subTitle }}",XUI_DATA),("pasarguard-nexusnet.html","Subscription",PG_DATA)):
-    html=page(title,data);open(os.path.join(out,fn),"w",encoding="utf8").write(html);print(fn,len(html))
+    html=page(title,data);open(os.path.join(out,fn),"w",encoding="utf8",newline="\n").write(html);print(fn,len(html))

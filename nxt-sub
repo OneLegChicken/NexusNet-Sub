@@ -175,7 +175,7 @@ json_str(){
 
 swatch(){ [[ -n "$M" && "$1" =~ ^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$ ]] && printf '\033[48;2;%d;%d;%dm  \033[0m ' "0x${BASH_REMATCH[1]}" "0x${BASH_REMATCH[2]}" "0x${BASH_REMATCH[3]}"; return 0; }
 
-inject_theme(){ local file="$1" previous="${2:-}"; load_cfg; [[ -f "$file" ]] || return 1
+inject_theme(){ local file="$1" previous="${2:-}"; load_cfg; [[ -f "$file" && ! -L "$file" ]] || return 1
   local read_previous=0
   local -a inputs=("$file")
   if is_theme "$previous"; then
@@ -276,7 +276,7 @@ fetch(){
   if command -v curl >/dev/null 2>&1; then
     curl -q -fsS --proto '=https' --retry 3 --connect-timeout 15 --max-time 90 "$1" -o "$2"
   elif command -v wget >/dev/null 2>&1; then
-    wget -q --max-redirect=0 -T 90 -O "$2" "$1"
+    wget --no-config -q --max-redirect=0 -T 90 -O "$2" "$1"
   else
     die "curl or wget required"
   fi
@@ -309,6 +309,7 @@ get_theme(){ local tmp; THEME_TMP=""
   THEME_TMP="$tmp"; }
 backup(){
   local f="$1"
+  [[ ! -L "$f" ]] || return 1
   [[ -f "$f" ]] || return 0
   cp -a -- "$f" "${f}.bak.$(date +%Y%m%d%H%M%S.%N)" || return 1
   ok "backup saved"
@@ -320,6 +321,7 @@ backup(){
 place(){
   local src="$1" dest="$2" dir staged
   [[ -f "$src" ]] || die "temp file missing"
+  [[ ! -L "$dest" ]] || { rm -f -- "$src"; die "refusing symlink: $dest"; }
   dir="$(dirname -- "$dest")"
   if ! mkdir -p -- "$dir" || ! staged="$(mktemp -- "$dir/.nxt-theme.XXXXXX")"; then
     rm -f -- "$src"
@@ -336,7 +338,7 @@ place(){
 
 # ───────────────────────── panels ─────────────────────────
 theme_ver(){ [[ -f "$1" ]] && grep -o 'NexusNet-Sub v[0-9.]*' "$1" 2>/dev/null | head -1 | sed 's/NexusNet-Sub //'; return 0; }
-is_theme(){ [[ -f "$1" ]] && grep -q "$MARK" "$1" 2>/dev/null; }
+is_theme(){ [[ -f "$1" && ! -L "$1" ]] && grep -q "$MARK" "$1" 2>/dev/null; }
 pg_tpl_dir(){ local cur=""; [[ -f "$PG_ENV" ]] && cur="$(grep -E '^CUSTOM_TEMPLATES_DIRECTORY=' "$PG_ENV" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d "\"'")"; printf '%s' "${cur:-$PG_DEFAULT_TPL}"; }
 pg_file(){ printf '%s/subscription/index.html' "$(pg_tpl_dir | sed 's:/*$::')"; }
 env_get(){ [[ -f "$PG_ENV" ]] && grep -E "^$1=" "$PG_ENV" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d "\"'"; return 0; }
@@ -347,7 +349,7 @@ restart_hint(){ [[ -n "${NXT_STDIN:-}" ]] && return 0
     pg)  command -v pasarguard >/dev/null 2>&1 && confirm "  Restart PasarGuard now?" && pasarguard restart >/dev/null 2>&1 && ok "PasarGuard restarted";;
   esac; return 0; }
 install_xui(){ get_theme xui-nexusnet.html; place "$THEME_TMP" "$XUI_FILE"; info "In 3x-ui set  ${W}Sub Theme Directory = ${XUI_DIR}/${N}"; restart_hint xui; }
-install_pg(){ local f; f="$(pg_file)"; get_theme pasarguard-nexusnet.html; place "$THEME_TMP" "$f"
+install_pg(){ local f; [[ ! -L "$PG_ENV" ]] || die "refusing symlink: $PG_ENV"; f="$(pg_file)"; get_theme pasarguard-nexusnet.html; place "$THEME_TMP" "$f"
   if [[ -f "$PG_ENV" ]]; then
     [[ -n "$(env_get CUSTOM_TEMPLATES_DIRECTORY)" ]] || { echo "CUSTOM_TEMPLATES_DIRECTORY=\"$(pg_tpl_dir)/\"" >> "$PG_ENV"; ok "added CUSTOM_TEMPLATES_DIRECTORY to $PG_ENV"; }
     local cur; cur="$(env_get SUBSCRIPTION_PAGE_TEMPLATE)"
@@ -396,7 +398,13 @@ settings_menu(){ while true; do
 # ───────────────────────── backups / uninstall / doctor ─────────────────────────
 list_backups(){ ls -1t "$XUI_FILE".bak.* "$(pg_file)".bak.* 2>/dev/null; return 0; }
 restore_file(){ local f="$1" b="${2:-}"; [[ -n "$b" ]] || b="$(ls -1t "${f}".bak.* 2>/dev/null | head -1)"
-  [[ -n "$b" && -f "$b" ]] || { warn "no backup for $f"; return 1; }; cp -a "$b" "$f"; ok "restored $b"; }
+  [[ -n "$b" && -f "$b" && ! -L "$b" && ! -L "$f" ]] || { warn "no regular backup or destination for $f"; return 1; }
+  local staged
+  staged="$(mktemp -- "${f%/*}/.nxt-restore.XXXXXXXXXX")" || return 1
+  if ! install -m 644 -- "$b" "$staged" || ! mv -fT -- "$staged" "$f"; then
+    rm -f -- "$staged"; warn "could not restore $f"; return 1
+  fi
+  ok "restored $b"; }
 backups_menu(){ while true; do
     [[ -t 1 ]] && clear; banner; echo -e "  ${W}Backups & restore${N}  ${M}(newest 3 per file are kept)${N}\n"
     mapfile -t BK < <(list_backups); local i=1 b
@@ -443,7 +451,7 @@ doctor(){ local bad=0 f v perm
   fi
   hr; if (( bad )); then echo -e "  ${R}${bad} problem(s) found${N}"; else echo -e "  ${G}all good${N}"; fi; return 0; }
 
-fix_all(){ local f n=0; f="$(pg_file)"
+fix_all(){ [[ ! -L "$PG_ENV" ]] || die "refusing symlink: $PG_ENV"; local f n=0; f="$(pg_file)"
   for x in "$XUI_FILE" "$f"; do [[ -f "$x" ]] && is_theme "$x" && [[ "$(stat -c %a "$x")" != 644 ]] && { chmod 644 "$x"; ok "chmod 644 $x"; n=1; }; done
   if [[ -f "$PG_ENV" ]]; then local v; v="$(env_get SUBSCRIPTION_PAGE_TEMPLATE)"
     if [[ "$v" != "subscription/index.html" ]]; then backup "$PG_ENV"; env_set SUBSCRIPTION_PAGE_TEMPLATE "subscription/index.html"; ok "SUBSCRIPTION_PAGE_TEMPLATE -> subscription/index.html"; n=1; fi
@@ -465,7 +473,7 @@ resolve_main(){
   if command -v curl >/dev/null 2>&1; then
     curl -q -fsS --proto '=https' --retry 2 --connect-timeout 15 --max-time 60 -H "$accept" "$url"
   elif command -v wget >/dev/null 2>&1; then
-    wget -q --max-redirect=0 -T 60 --header="$accept" -O - "$url"
+    wget --no-config -q --max-redirect=0 -T 60 --header="$accept" -O - "$url"
   else
     return 1
   fi

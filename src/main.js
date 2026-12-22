@@ -276,7 +276,7 @@ function fetchPanelLinks(force){
   if(SPLIT)return;if(!force&&links.length)return;if(linksLoading&&!force)return;
   const base=subUrl.replace(/\/+$/,"");if(!base){renderList();return}
   linksLoading=true;renderList();
-  fetch(base+"/links",{cache:"no-store",headers:{"Accept":"text/plain, */*"}})
+  fetch(base+"/links",{mode:"same-origin",referrerPolicy:"no-referrer",cache:"no-store",headers:{"Accept":"text/plain, */*"}})
     .then(r=>r.ok?r.text():Promise.reject(new Error("bad status")))
     .then(txt=>{const got=parseLinksText(txt);if(got.length)links=got;linksLoading=false;renderList()})
     .catch(()=>{linksLoading=false;renderList()})}
