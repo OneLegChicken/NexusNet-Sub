@@ -52,10 +52,12 @@
 
 > Requirements: Linux, Bash, sha256sum, root access for installation, and an existing 3x-ui or PasarGuard panel. Remote downloads also require curl or wget.
 
-For a fresh manager installation, use Git and run the following command as a regular user in a writable directory. If you already have the one-command updater, run `sudo nxt-sub update` once instead.
+For a fresh install, run this one-liner with Git and sudo. It downloads the current `main` branch to a private temporary directory, prints the commit ID, verifies the installer and manager, then removes the checkout. If your manager already supports automatic updates, use `sudo nxt-sub update` instead.
+
+**Trust requirement** — This runs code from `OneLegChicken/NexusNet-Sub` as root. The checksums come from the same commit and cannot protect against a compromised branch. For manual review, check out a commit you trust, inspect `install.sh` and `nxt-sub`, then run `sudo bash ./install.sh` there.
 
 ```bash
-git clone https://github.com/OneLegChicken/NexusNet-Sub.git nexusnet-sub-reviewed && git -C nexusnet-sub-reviewed checkout --detach 76ec638a2628e2aa0c5bc3effba49c98649740eb && sudo bash nexusnet-sub-reviewed/install.sh
+sudo -H bash -euo pipefail -c 'd=$(mktemp -d /tmp/nxt-sub.XXXXXXXXXX); trap "rm -rf -- $d" EXIT; cd "$d"; git clone --quiet --depth 1 --single-branch --branch main --no-tags https://github.com/OneLegChicken/NexusNet-Sub.git .; git rev-parse HEAD; grep -Ex "[0-9a-f]{64}  install[.]sh" SHA256SUMS | sha256sum --strict -c -; bash ./install.sh'
 ```
 
 Run `sudo nxt-sub install` to choose a panel, or pick one command below. Each downloads the latest theme from `OneLegChicken/NexusNet-Sub` on `main` without a commit hash.

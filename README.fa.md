@@ -54,12 +54,14 @@
 
 > پیش‌نیازها شامل لینوکس، Bash، ابزار sha256sum، دسترسی root برای نصب و یک پنل 3x-ui یا پاسارگارد است. برای دانلود از راه دور به curl یا wget هم نیاز دارید.
 
-برای نصب اولیهٔ مدیر به Git هم نیاز دارید. دستور زیر را با حساب عادی در پوشه‌ای اجرا کنید که اجازهٔ ساخت پوشهٔ جدید دارید. اگر مدیر از قبل نصب است و از به‌روزرسانی خودکار پشتیبانی می‌کند، کافی است یک بار `sudo nxt-sub update` را اجرا کنید.
+برای نصب اولیه با Git و sudo، دستور زیر را اجرا کنید. این دستور آخرین نسخهٔ شاخهٔ `main` را در یک پوشهٔ موقت خصوصی دریافت می‌کند، شناسهٔ کامیت را نشان می‌دهد، صحت نصب‌کننده و مدیر را بررسی می‌کند و در پایان پوشهٔ موقت را پاک می‌کند. اگر مدیر فعلی از به‌روزرسانی خودکار پشتیبانی می‌کند، اجرای `sudo nxt-sub update` کافی است.
+
+**نکتهٔ امنیتی** — کد مخزن `OneLegChicken/NexusNet-Sub` با دسترسی root اجرا می‌شود. چون مقادیر SHA-256 از همان کامیت دریافت می‌شوند، در صورت دست‌کاری مخرب شاخه محافظتی ایجاد نمی‌کنند. برای بررسی دستی، یک کامیت مورد اعتماد را دریافت کنید، فایل‌های `install.sh` و `nxt-sub` را بررسی کنید و در همان پوشه `sudo bash ./install.sh` را اجرا کنید.
 
 </div>
 
 ```bash
-git clone https://github.com/OneLegChicken/NexusNet-Sub.git nexusnet-sub-reviewed && git -C nexusnet-sub-reviewed checkout --detach 76ec638a2628e2aa0c5bc3effba49c98649740eb && sudo bash nexusnet-sub-reviewed/install.sh
+sudo -H bash -euo pipefail -c 'd=$(mktemp -d /tmp/nxt-sub.XXXXXXXXXX); trap "rm -rf -- $d" EXIT; cd "$d"; git clone --quiet --depth 1 --single-branch --branch main --no-tags https://github.com/OneLegChicken/NexusNet-Sub.git .; git rev-parse HEAD; grep -Ex "[0-9a-f]{64}  install[.]sh" SHA256SUMS | sha256sum --strict -c -; bash ./install.sh'
 ```
 
 <div dir="rtl">
