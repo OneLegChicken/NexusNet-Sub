@@ -263,6 +263,10 @@ inject_theme(){ local file="$1" previous="${2:-}"; load_cfg; [[ -f "$file" ]] ||
 # ───────────────────────── network / files ─────────────────────────
 # A full commit ID makes the payload and its manifest refer to the same snapshot.
 require_remote_ref(){
+  if [[ -z "$REF" ]]; then
+    REF="$(resolve_main)" || die "cannot resolve GitHub main; retry later or use --ref"
+    [[ "$REF" =~ ^[0-9a-fA-F]{40}$ ]] || die "invalid GitHub main commit"
+  fi
   [[ "$REF" =~ ^[0-9a-fA-F]{40}$ ]] || die "pass --ref with a full 40-character commit SHA from OneLegChicken/NexusNet-Sub"
   command -v sha256sum >/dev/null 2>&1 || die "sha256sum is required for downloads"
   BASE="https://raw.githubusercontent.com/OneLegChicken/NexusNet-Sub/${REF,,}"
@@ -471,10 +475,6 @@ self_update() (
   local work pg i name dest mode tmp changed=0
   local -a names=(nxt-sub) paths=(/usr/local/bin/nxt-sub) staged=()
   [[ -z "$LOCAL_FILE" ]] || die "--file is only for theme installation"
-  if [[ -z "$REF" ]]; then
-    REF="$(resolve_main)" || die "cannot resolve GitHub main; retry later or use --ref"
-    [[ "$REF" =~ ^[0-9a-fA-F]{40}$ ]] || die "invalid GitHub main commit"
-  fi
   require_remote_ref
   info "Updating from OneLegChicken/NexusNet-Sub @ $REF"
   work="$(mktemp -d)" || die "cannot create update directory"
@@ -521,14 +521,16 @@ self_update() (
   return 0
 )
 
-install_menu(){ echo -e "\n  ${W}Install / update theme${N}\n   ${B}1${N}) 3x-ui (Sanaei)   ${B}2${N}) PasarGuard   ${B}3${N}) both   ${B}0${N}) back"
+install_menu(){ local REF="$REF" BASE="$BASE"
+  echo -e "\n  ${W}Install / update theme${N}\n   ${B}1${N}) 3x-ui (Sanaei)   ${B}2${N}) PasarGuard   ${B}3${N}) both   ${B}0${N}) back"
   case "$(ask "  ➜ ")" in 1) install_xui;; 2) install_pg;; 3) [[ -z "$LOCAL_FILE" ]] || die "use --file with one panel at a time"; install_xui; install_pg;; *) return 0;; esac; }
 
 usage(){ cat <<EOF
 NexusNet Sub Manager v${VERSION}
 
   sudo nxt-sub                          interactive menu
-  nxt-sub install xui|pg|both --ref <commit SHA>
+  nxt-sub install                       choose a panel (default source: main)
+  nxt-sub install xui|pg|both [--ref <commit SHA>]
   nxt-sub install xui|pg --file <local template>
   nxt-sub set <key> <value>             change a setting (applied instantly)
   nxt-sub get <key>  |  nxt-sub config  show settings
@@ -552,7 +554,7 @@ key_ok(){ local k; for k in "${KEYS[@]}"; do [[ "$k" == "$1" ]] && return 0; don
 case "${1:-}" in
   version|-v|--version) echo "$VERSION"; exit 0;;
   help|-h|--help) usage; exit 0;;
-  install) need_root; case "${2:-}" in xui|3xui) install_xui;; pg|pasarguard) install_pg;; both) [[ -z "$LOCAL_FILE" ]] || die "use --file with one panel at a time"; install_xui; install_pg;; *) die "usage: nxt-sub install xui|pg|both";; esac; exit 0;;
+  install) need_root; case "${2:-}" in "") install_menu;; xui|3xui) install_xui;; pg|pasarguard) install_pg;; both) [[ -z "$LOCAL_FILE" ]] || die "use --file with one panel at a time"; install_xui; install_pg;; *) die "usage: nxt-sub install [xui|pg|both]";; esac; exit 0;;
   restore) need_root; case "${2:-}" in xui|3xui) restore_file "$XUI_FILE";; pg|pasarguard) restore_file "$(pg_file)";; *) die "usage: nxt-sub restore xui|pg";; esac; exit $?;;
   set) need_root; k="${2:-}"; key_ok "$k" || die "unknown key '$k'. keys: ${KEYS[*]}"; v="${*:3}"; [[ "$k" == bot ]] && v="${v#@}"
        check_val "$k" "$v" || exit 1; load_cfg; printf -v "${VAR[$k]}" '%s' "$v"; save_cfg; ok "$k saved"; apply_all; exit 0;;
