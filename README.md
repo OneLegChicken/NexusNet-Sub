@@ -1,13 +1,13 @@
 [Uploading README.md…]()
 <div align="center">
 
-<img src="banner.png" alt="NexusNet Sub" width="100%">
+<img src="docs/banner.png" alt="NexusNet Sub" width="100%">
 
 # NexusNet Sub
 
 **Beautiful, fast, CDN-free subscription pages for [3x-ui (Sanaei)](https://github.com/MHSanaei/3x-ui) and [PasarGuard](https://github.com/PasarGuard/panel)**
 
-![version](https://img.shields.io/badge/version-3.5.1-22d3ee?style=for-the-badge&labelColor=0b1220)
+![version](https://img.shields.io/badge/version-3.6.3-22d3ee?style=for-the-badge&labelColor=0b1220)
 ![panels](https://img.shields.io/badge/3x--ui%20%C2%B7%20PasarGuard-supported-2563eb?style=for-the-badge&labelColor=0b1220)
 ![cdn](https://img.shields.io/badge/CDN-none-10b981?style=for-the-badge&labelColor=0b1220)
 ![size](https://img.shields.io/badge/single%20file-~100%20KB-f59e0b?style=for-the-badge&labelColor=0b1220)
@@ -40,9 +40,9 @@
 
 | Normal | Unlimited | Problem → red |
 |:--:|:--:|:--:|
-| <img src="xui_blue.png" width="250"> | <img src="xui_unlimited.png" width="250"> | <img src="xui_red.png" width="250"> |
+| <img src="docs/xui_blue.png" width="250"> | <img src="docs/xui_unlimited.png" width="250"> | <img src="docs/xui_red.png" width="250"> |
 | **PasarGuard** | **Light theme** | **Apps** |
-| <img src="pg.png" width="250"> | <img src="light.png" width="250"> | <img src="apps.png" width="250"> |
+| <img src="docs/pg.png" width="250"> | <img src="docs/light.png" width="250"> | <img src="docs/apps.png" width="250"> |
 
 </div>
 
@@ -101,7 +101,7 @@ For an existing installation, run the new local installer once to replace the ol
 
 <div align="center">
 
-<img src="terminal_menu.png" width="49%"> <img src="terminal_settings.png" width="49%">
+<img src="docs/terminal_menu.png" width="49%"> <img src="docs/terminal_settings.png" width="49%">
 
 </div>
 
@@ -156,8 +156,8 @@ Both panels share the same layout. They differ only in the data the panel hands 
 | | 3x-ui (Sanaei) | PasarGuard |
 |---|---|---|
 | Download / Upload | ✅ separate numbers | ❌ one total number only |
-| Stat cells | Downloaded · Uploaded · Used · Remaining | Same four labels (`pgcells=xui`, default): *Downloaded* shows the total used, *Uploaded* shows `—` |
-| Alternative | – | `pgcells=simple`: Used · Remaining · Used % · Remaining % |
+| Stat cells | Downloaded · Uploaded · Used · Remaining | Same four labels (`pgcells=xui`): *Downloaded* shows the total used, *Uploaded* shows `—` |
+| Alternative | – | `pgcells=simple` (default): Used · Remaining · Total used and Daily average when available |
 | Status | enabled / expiry / quota | real status (`active`, `limited`, `expired`, `disabled`, `on_hold`) |
 
 
