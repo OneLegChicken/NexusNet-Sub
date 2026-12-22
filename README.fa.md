@@ -87,7 +87,7 @@ sudo nxt-sub install both   # هر دو پنل
 <details>
 <summary><b>پاسارگارد: نصب‌کننده چی کار می‌کنه؟</b></summary>
 
-فایل `subscription/index.html` رو توی `CUSTOM_TEMPLATES_DIRECTORY` (پیش‌فرض `/var/lib/pasarguard/templates`) می‌نویسه، اگه این متغیر توی `/opt/pasarguard/.env` نباشه اضافه‌اش می‌کنه، **پوشه‌ی قالبی که از قبل استفاده می‌کنی رو هیچ‌وقت عوض نمی‌کنه**، و اگه `SUBSCRIPTION_PAGE_TEMPLATE` جای دیگه‌ای اشاره کنه پیشنهاد می‌ده درستش کنه.
+فایل `subscription/index.html` رو توی `CUSTOM_TEMPLATES_DIRECTORY` (پیش‌فرض `/var/lib/pasarguard/templates`) می‌نویسه، اگه این متغیر توی `/opt/pasarguard/.env` نباشه اضافه‌اش می‌کنه، **پوشه‌ی قالبی که از قبل استفاده می‌کنی رو هیچ‌وقت عوض نمی‌کنه**، و اگر متغیر قالب تعریف نشده باشد آن را روی `subscription/index.html` می‌گذارد. اگه `SUBSCRIPTION_PAGE_TEMPLATE` جای دیگه‌ای اشاره کنه پیشنهاد می‌ده درستش کنه.
 </details>
 
 ### فونت فارسی

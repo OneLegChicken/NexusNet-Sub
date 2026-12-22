@@ -25,7 +25,6 @@
 ├─ build.py · build.mjs
 ├─ src/
 ├─ docs/                ← همه‌ی عکس‌ها باید آپلود شوند
-└─ NexusNet-Sub-3.6.3.zip
 ```
 
 > عکس‌های README با مسیر `docs/...` لود می‌شوند. اگر پوشه‌ی `docs` را آپلود نکنی، عکس‌ها در گیت‌هاب نمایش داده نمی‌شوند.
@@ -39,7 +38,6 @@
 3. روی **Add file ← Upload files** بزن.
 4. تمام فایل‌ها و پوشه‌های **داخل** `NexusNet-Sub` را بکش و رها کن (پوشه‌های `src` و `docs` هم باید آپلود شوند).
 5. در قسمت Commit message بنویس: `Release 3.6.3` و روی **Commit changes** بزن.
-6. مطمئن شو نام شاخه (Branch) یکی از این‌هاست: `main`، `master`، `Template` یا `Themes`. اسکریپت‌های 3.6.3 خودشان هر چهار شاخه را امتحان می‌کنند.
 
 اگر خواستی با Git آپلود کنی:
 
@@ -100,42 +98,9 @@ git push -u origin main
 2. Tag: `v3.6.3` · Title: `NexusNet Sub 3.6.3`.
 3. فایل `NexusNet-Sub-3.6.3.zip` را پیوست کن.
 4. توضیحات Release را از `CHANGELOG.md` بخش 3.6.3 کپی کن.
-5. اگر می‌خواهی `--ref v3.6.3` کار کند، تگ `v3.6.3` را بساز.
 
 ---
 
-## ۶) اگر آدرس مخزن یا نام کاربری‌ات فرق دارد
+## ۶) آزمون نصب
 
-در `README.md`، `README.fa.md`، `install.sh` و `nxt-sub` آدرس زیر تکرار شده:
-
-```
-https://raw.githubusercontent.com/SiNaKeEn/NexusNet-Sub/Themes
-```
-
-- اگر مخزن خودت با نام کاربری `SiNaKeEn` است، همین درست است.
-- اگر نام کاربری یا مخزن فرق دارد، `SiNaKeEn/NexusNet-Sub` را در این فایل‌ها با آدرس خودت عوض کن.
-- برای نصب بدون تغییر فایل هم می‌شود موقتاً این‌طور داد:
-
-```bash
-NXT_BASE=https://raw.githubusercontent.com/USERNAME/REPO/main sudo -E bash install.sh
-```
-
----
-
-## ۷) تست بعد از آپلود
-
-```bash
-# ۱) دانلود اسکریپت نصب از مخزن خودت
-curl -fsSL https://raw.githubusercontent.com/USERNAME/REPO/main/install.sh -o install.sh
-
-# ۲) نصب ترمینال
-sudo bash install.sh version
-
-# ۳) نصب قالب پاسارگارد
-sudo nxt-sub install pg
-
-# ۴) بررسی سلامت
-sudo nxt-sub doctor
-```
-
-اگر همه‌ی مراحل درست بود، در گیت‌هاب بالای مخزن هم README با عکس‌ها و بنر نمایش داده می‌شود و کاربران می‌توانند با یک دستور نصب کنند.
+برای نصب مدیر و بررسی قالب‌ها از [دستور نصب در README فارسی](README.fa.md#-نصب) استفاده کن. مدیر از نسخهٔ محلی نصب می‌شود و دانلودها از مخزن OneLegChicken با شناسهٔ کامل کامیت و تطبیق SHA-256 انجام می‌شوند.

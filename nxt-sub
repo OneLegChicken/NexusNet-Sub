@@ -353,7 +353,11 @@ install_pg(){ local f; [[ ! -L "$PG_ENV" ]] || die "refusing symlink: $PG_ENV"; 
   if [[ -f "$PG_ENV" ]]; then
     [[ -n "$(env_get CUSTOM_TEMPLATES_DIRECTORY)" ]] || { echo "CUSTOM_TEMPLATES_DIRECTORY=\"$(pg_tpl_dir)/\"" >> "$PG_ENV"; ok "added CUSTOM_TEMPLATES_DIRECTORY to $PG_ENV"; }
     local cur; cur="$(env_get SUBSCRIPTION_PAGE_TEMPLATE)"
-    if [[ "$cur" != "subscription/index.html" ]]; then
+    if [[ -z "$cur" ]]; then
+      backup "$PG_ENV" && env_set SUBSCRIPTION_PAGE_TEMPLATE "subscription/index.html" ||
+        die "could not set subscription template in $PG_ENV"
+      ok "set SUBSCRIPTION_PAGE_TEMPLATE in $PG_ENV"
+    elif [[ "$cur" != "subscription/index.html" ]]; then
       warn "SUBSCRIPTION_PAGE_TEMPLATE is '$cur' (the theme lives in subscription/index.html)"
       confirm "  Point it to subscription/index.html?" && { backup "$PG_ENV"; env_set SUBSCRIPTION_PAGE_TEMPLATE "subscription/index.html"; ok "updated"; }
     fi

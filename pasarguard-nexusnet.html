@@ -1404,8 +1404,20 @@ const SPLIT=TV.split!==false;
 const PG_PLAT={android:"Android",ios:"iOS",windows:"Windows",macos:"macOS",linux:"Linux",appletv:"Apple TV",androidtv:"Android TV"};
 const PG_ICON={android:"android",ios:"apple",windows:"windows",macos:"apple",linux:"linux",appletv:"apple",androidtv:"android"};
 const platKey=p=>String(p||"").toLowerCase();
-const safeImg=u=>{u=String(u||"").trim();return /^https?:\/\/[^\s"'<>]+$/i.test(u)?u:""};
-const safeDeep=u=>{u=String(u||"").trim();return /^[a-z][a-z0-9+.-]*:\/\/[^\s"'<>]+$/i.test(u)?u:""};
+function sameOriginUrl(value){
+  const text=String(value||"").trim();
+  if(!text)return null;
+  try{
+    const url=new URL(text,location.href);
+    return url.origin===location.origin&&/^https?:$/.test(url.protocol)?url:null;
+  }catch(e){return null}
+}
+const safeImg=value=>sameOriginUrl(value)?.href||"";
+const safeDeep=value=>{
+  const url=String(value||"").trim();
+  // Panel links open only web URLs and supported subscription clients.
+  return /^(https?|happ|hiddify|v2box|v2rayng|v2rayn|v2ray|v2raytun|streisand|shadowrocket|throne|nekobox|sn|sing-box|clash|clashmeta|clash-verge|flclash|loon|surge|stash|quantumult-x|foxray|karing):\/\/[^\s"'<>]+$/i.test(url)?url:"";
+};
 const letterBadge=n=>{let c=String(n||"").toLowerCase().replace(/[^a-z0-9]/g,"");c=({v2rayng:"v2ray",v2rayn:"v2ray",shadowrocket:"shadow"})[c]||c;return'<span class="app-badge '+esc(c)+'">'+esc(String(n||"?").slice(0,1).toUpperCase())+"</span>"};
 const panelApps=(function(){
   if(typeof _PANEL_APPS==="undefined"||!Array.isArray(_PANEL_APPS)||!_PANEL_APPS.length)return null;
@@ -1413,7 +1425,7 @@ const panelApps=(function(){
     const dls=(Array.isArray(a&&a.download_links)?a.download_links:[]).map(x=>({name:String((x&&x.name)||""),url:safeUrl(x&&x.url),lang:String((x&&x.language&&x.language.value)||(x&&x.language)||"").toLowerCase()})).filter(x=>x.url);
     return{n:String((a&&a.name)||"").trim(),pk,p:PG_PLAT[pk]||String((a&&a.platform)||""),icon:safeImg(a&&a.icon_url),importUrl:safeDeep(a&&a.import_url),desc:d,rec:!!(a&&a.recommended),dls}}).filter(a=>a.n&&a.pk);
 })();
-const appVisual=(a,cls)=>{const k=appKey(a.n);if(APP_ICONS[k])return appImg(a.n,cls);if(a.icon)return'<img class="'+(cls||"app-img")+'" src="'+esc(a.icon)+'" alt="" width="28" height="28" loading="lazy" decoding="async" data-fb="'+esc(a.n)+">";return letterBadge(a.n)};
+const appVisual=(a,cls)=>{const k=appKey(a.n);if(APP_ICONS[k])return appImg(a.n,cls);if(a.icon)return'<img class="'+(cls||"app-img")+'" src="'+esc(a.icon)+'" alt="" width="28" height="28" loading="lazy" decoding="async" data-fb="'+esc(a.n)+'">';return letterBadge(a.n)};
 const fixAppImgs=root=>{if(!root)return;root.querySelectorAll("img[data-fb]").forEach(im=>{im.onerror=()=>{const s=document.createElement("span");s.innerHTML=letterBadge(im.dataset.fb);if(im.parentNode)im.parentNode.replaceChild(s.firstChild,im)}})};
 const appDesc=a=>{const d=a&&a.desc;if(!d)return"";const v=(lang==="fa"?(d.fa||d.en):(d.en||d.fa))||Object.values(d)[0]||"";return String(v||"")};
 const appDls=a=>{const s=(a&&a.dls?a.dls:[]).slice();s.sort((x,y)=>((x.lang===lang)?0:(x.lang==="en"?1:2))-((y.lang===lang)?0:(y.lang==="en"?1:2)));return s};
@@ -1592,12 +1604,18 @@ function importHref(app){
   const values={R:subUrl,E:encodedUrl,D:encodeURIComponent(encodedUrl),T:encodeURIComponent(subTitle)};
   return template.replace(/\{([REDT])\}/g,(_,key)=>values[key]);
 }
+function builtinImport(name,platform){
+  const app=QI.find(q=>appKey(q.n)===appKey(name)&&(!platform||!q.o||q.o.some(os=>platKey(os)===platform)));
+  return app?importHref(app):"";
+}
+function panelImport(app){
+  return app.importUrl||builtinImport(app.n,app.pk);
+}
+
 let qiPick={};
 function renderQi(){
-  const cur=plat(),curKey=platKey(cur),U=encodeURIComponent(subUrl),T=encodeURIComponent(subTitle),sm=$("btnSmart");
-  const mk=q=>importHref(q);
-  const deepFor=name=>{const q=QI.find(x=>appKey(x.n)===appKey(name));return q?mk(q):""};
-  const builtin=()=>QI.filter(q=>!cur||!q.o||q.o.indexOf(cur)>-1);
+  const cur=plat(),curKey=platKey(cur),sm=$("btnSmart");
+  const builtin=()=>QI.filter(q=>!cur||!q.o||q.o.includes(cur));
   /* Quick add: exactly two apps for the visitor's OS. Recommended panel apps come first;
      if only one is recommended, add one random app of that OS; if none, pick two random apps. */
   const pickTwo=(cands,key)=>{
@@ -1609,10 +1627,10 @@ function renderQi(){
     return qiPick[key].map(n=>cands.find(x=>x.n===n)).filter(Boolean)};
   let list=[];
   if(panelApps){
-    const cands=panelApps.filter(a=>(!curKey||a.pk===curKey)&&(a.importUrl||deepFor(a.n))).map(a=>({n:a.n,href:a.importUrl||deepFor(a.n),app:a,rec:a.rec}));
+    const cands=panelApps.filter(a=>!curKey||a.pk===curKey).map(a=>({n:a.n,href:panelImport(a),app:a,rec:a.rec})).filter(a=>a.href);
     if(cands.length)list=pickTwo(cands,"p:"+(curKey||"all"));
   }
-  if(list.length<2)builtin().forEach(q=>{if(list.length<2&&!list.some(x=>appKey(x.n)===appKey(q.n)))list.push({n:q.n,href:mk(q),fi:q.i})});
+  if(list.length<2)builtin().forEach(q=>{if(list.length<2&&!list.some(x=>appKey(x.n)===appKey(q.n)))list.push({n:q.n,href:importHref(q),fi:q.i})});
   const visual=q=>q.app?appVisual(q.app,"app-img sm"):(appImg(q.n,"app-img sm")||ic(q.fi));
   if(list.length){const f=list[0];sm.style.display="";sm.href=f.href;sm.innerHTML=visual(f)+" "+esc(t("smart"))+" "+esc(f.n)}else sm.style.display="none";
   $("qi").innerHTML=list.slice(1).map(q=>'<a href="'+esc(q.href)+'">'+visual(q)+" "+esc(q.n)+"</a>").join("");
@@ -1631,9 +1649,11 @@ function parseLink(l){
 function parseLinksText(txt){return String(txt||"").split(/\r?\n/).map(s=>s.trim()).filter(s=>/^[a-z0-9+.-]+:\/\//i.test(s))}
 function fetchPanelLinks(force){
   if(SPLIT)return;if(!force&&links.length)return;if(linksLoading&&!force)return;
-  const base=subUrl.replace(/\/+$/,"");if(!base){renderList();return}
+  const url=sameOriginUrl(subUrl);if(!url){renderList();return}
+  url.pathname=url.pathname.replace(/\/+$/,"")+"/links";
+  url.hash="";
   linksLoading=true;renderList();
-  fetch(base+"/links",{mode:"same-origin",referrerPolicy:"no-referrer",cache:"no-store",headers:{"Accept":"text/plain, */*"}})
+  fetch(url.href,{mode:"same-origin",referrerPolicy:"no-referrer",cache:"no-store",redirect:"error",headers:{"Accept":"text/plain, */*"}})
     .then(r=>r.ok?r.text():Promise.reject(new Error("bad status")))
     .then(txt=>{const got=parseLinksText(txt);if(got.length)links=got;linksLoading=false;renderList()})
     .catch(()=>{linksLoading=false;renderList()})}
@@ -1653,7 +1673,7 @@ function renderList(){
   box.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>copy(links[+b.dataset.c]));
   box.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>qr(links[+b.dataset.q]))}
 function renderApps(){
-  const cur=plat(),curKey=platKey(cur),U=encodeURIComponent(subUrl),T=encodeURIComponent(subTitle);
+  const cur=plat(),curKey=platKey(cur);
   let groups=[];
   if(panelApps){
     const order=["ios","android","windows","macos","linux","appletv","androidtv"];
@@ -1662,13 +1682,13 @@ function renderApps(){
   }else{
     const order=["iOS","Android","Windows","macOS","Linux"];
     groups=[...APPS].sort((a,b)=>a.p===cur?-1:b.p===cur?1:order.indexOf(a.p)-order.indexOf(b.p)).map(g=>({p:g.p,pk:platKey(g.p),i:g.i,hot:g.p===cur,a:g.a.map(a=>{
-      const q=QI.find(x=>x.n===a.n);return{n:a.n,pk:platKey(g.p),icon:"",importUrl:q?importHref(q):"",desc:{},rec:!!a.r,dls:a.u?[{name:"",url:a.u,lang:""}]:[],legacy:true}})}));
+      return{n:a.n,pk:platKey(g.p),icon:"",importUrl:builtinImport(a.n,platKey(g.p)),desc:{},rec:!!a.r,dls:a.u?[{name:"",url:a.u,lang:""}]:[],legacy:true}})}));
   }
   const anyHot=groups.some(g=>g.pk===curKey);
   $("apps").innerHTML=groups.map((g,gi)=>{const hot=curKey?g.pk===curKey:!!g.hot,open=hot||(!anyHot&&gi===0);
-    const rows=g.a.map(a=>{const dl=appDls(a)[0],desc=appDesc(a);
+    const rows=g.a.map(a=>{const dl=appDls(a)[0],desc=appDesc(a),href=panelImport(a);
       const inst=dl?`<a class="mini" href="${esc(dl.url)}" target="_blank" rel="noopener">${ic("download")}${esc(t("inst"))}</a>`:"";
-      const add=a.importUrl?`<a class="mini pri" href="${esc(a.importUrl)}">${ic("bolt")}${esc(t("addSub"))}</a>`:"";
+      const add=href?`<a class="mini pri" href="${esc(href)}">${ic("bolt")}${esc(t("addSub"))}</a>`:"";
       const recTag=a.rec?'<span class="t">'+esc(t("rec"))+"</span>":"";
       const nm=`<span class="al-n">${esc(a.n)}${recTag}</span>${desc?`<span class="al-d">${esc(desc)}</span>`:""}`;
       return `<div class="al"><span class="al-ico">${appVisual(a)}</span><span class="al-tx">${nm}</span><span class="acts">${inst}${add}</span></div>`}).join("");
@@ -1687,13 +1707,10 @@ function uiTheme(){document.documentElement.setAttribute("data-theme",dark?"dark
 function applyBrand(){
   const a=String(CONFIG.accent||"").trim();
   if(/^#[0-9a-f]{6}$/i.test(a)){const s=document.documentElement.style;s.setProperty("--p",a);s.setProperty("--p2","color-mix(in srgb,"+a+" 55%,#1d4ed8)");s.setProperty("--pg","color-mix(in srgb,"+a+" 14%,transparent)")}
-  const logo=String(CONFIG.logo||"").trim();
-  if(!logo)return;
-  try{
-    const url=new URL(logo,location.href);
-    if(url.origin!==location.origin||!/^https?:$/.test(url.protocol))return;
-    const im=$("logo");im.referrerPolicy="no-referrer";im.onerror=()=>{im.hidden=true};im.src=url.href;im.hidden=false;
-  }catch(e){/* Invalid logo URL. */}
+  const logo=safeImg(CONFIG.logo);
+  if(logo){
+    const im=$("logo");im.referrerPolicy="no-referrer";im.onerror=()=>{im.hidden=true};im.src=logo;im.hidden=false;
+  }
 }
 $("themeBtn").onclick=()=>{dark=!dark;uiTheme()};
 $("langBtn").onclick=e=>{e.stopPropagation();$("lw").classList.toggle("open")};

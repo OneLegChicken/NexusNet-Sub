@@ -26,7 +26,7 @@
 | 🫧 **Liquid-glass volume orb** | Water level = remaining data. Tilt your phone (or move the mouse) and the glass tilts with it, tap it to make waves. Unlimited = a full glass that sloshes over the rim. |
 | 🚦 **Status you can feel** | Blue when everything is fine. The **whole page turns red** — background, buttons, orb — when the service is disabled, the quota is used up or it has expired. |
 | ⏱ **Live countdown** | Days · hours · minutes · seconds, ticking. Jalali (Persian) dates. A plain-language headline: *"Only 5 days left"*, *"75% of your data left"*. |
-| ⚡ **One-tap import** | Detects Android / iOS / Windows / macOS / Linux and offers the right app first (Happ, Hiddify, V2Box, v2rayNG). Per-app **Install** and **Add** buttons. |
+| ⚡ **One-tap import** | Detects Android / iOS / Windows / macOS / Linux and offers the right app first (Happ, Hiddify, V2Box, v2rayNG). Quick Add shows two apps when available. PasarGuard can supply its own list, with per-app **Install** and **Add** buttons. |
 | 📱 **Mobile-first** | Light / dark / auto theme, fa / en, reduced-motion aware, pinch-zoom allowed, icon buttons have labels. Tested from 360 px up. |
 | 🔌 **Works offline** | Zero third-party requests: no Google Fonts, no Font Awesome CDN, no QR CDN. Icons are inline SVG, the QR generator is built in, the Persian font is embedded and the optional logo loads from the subscription page’s own origin. |
 | 🖥 **Terminal manager** | `nxt-sub` — install, update, roll back, re-brand (title, bot, support, renew, channel, notice, accent, logo…) without touching a file. |
@@ -77,7 +77,7 @@ After installing, open the panel → **Settings → Subscription** and set **Sub
 <details>
 <summary><b>PasarGuard: what the installer does</b></summary>
 
-It writes `subscription/index.html` inside your `CUSTOM_TEMPLATES_DIRECTORY` (default `/var/lib/pasarguard/templates`), adds that variable to `/opt/pasarguard/.env` only if it is missing, **never overrides a templates directory you already use**, and offers to point `SUBSCRIPTION_PAGE_TEMPLATE` to `subscription/index.html` if it points elsewhere.
+It writes `subscription/index.html` inside your `CUSTOM_TEMPLATES_DIRECTORY` (default `/var/lib/pasarguard/templates`), adds that variable to `/opt/pasarguard/.env` only if it is missing, **never overrides a templates directory you already use**, sets an empty or missing subscription template to `subscription/index.html`, and offers to point `SUBSCRIPTION_PAGE_TEMPLATE` to `subscription/index.html` if it points elsewhere.
 </details>
 
 ### Persian font
