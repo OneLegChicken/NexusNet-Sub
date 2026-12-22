@@ -54,24 +54,24 @@
 
 > پیش‌نیازها شامل لینوکس، Bash، ابزار sha256sum، دسترسی root برای نصب و یک پنل 3x-ui یا پاسارگارد است. برای دانلود از راه دور به curl یا wget هم نیاز دارید.
 
-برای نصب یا جایگزینی مدیر از کامیت بررسی‌شده، دستور زیر را با حساب عادی در پوشه‌ای اجرا کنید که اجازهٔ ساخت پوشهٔ جدید در آن را دارید.
+برای نصب اولیهٔ مدیر به Git هم نیاز دارید. دستور زیر را با حساب عادی در پوشه‌ای اجرا کنید که اجازهٔ ساخت پوشهٔ جدید دارید. اگر مدیر از قبل نصب است و از به‌روزرسانی خودکار پشتیبانی می‌کند، کافی است یک بار `sudo nxt-sub update` را اجرا کنید.
 
 </div>
 
 ```bash
-git clone https://github.com/OneLegChicken/NexusNet-Sub.git nexusnet-sub-reviewed && git -C nexusnet-sub-reviewed checkout --detach 76479c21cea47bee0744804c32d9ecfe33db824f && sudo bash nexusnet-sub-reviewed/install.sh
+git clone https://github.com/OneLegChicken/NexusNet-Sub.git nexusnet-sub-reviewed && git -C nexusnet-sub-reviewed checkout --detach 76ec638a2628e2aa0c5bc3effba49c98649740eb && sudo bash nexusnet-sub-reviewed/install.sh
 ```
 
 <div dir="rtl">
 
-برای نصب قالب از همان پوشه:
+برای انتخاب پنل، `sudo nxt-sub install` را اجرا کنید یا یکی از دستورهای زیر را به کار ببرید. قالب از آخرین کامیت شاخهٔ `main` در مخزن `OneLegChicken/NexusNet-Sub` دریافت می‌شود و نیازی به وارد کردن شناسهٔ کامیت نیست.
 
 </div>
 
 ```bash
-cd nexusnet-sub-reviewed
-sudo nxt-sub install xui --file ./xui-nexusnet.html          # 3x-ui
-sudo nxt-sub install pg --file ./pasarguard-nexusnet.html    # PasarGuard
+sudo nxt-sub install xui    # 3x-ui
+sudo nxt-sub install pg     # PasarGuard
+sudo nxt-sub install both   # هر دو پنل
 ```
 
 <div dir="rtl">
@@ -94,16 +94,17 @@ sudo nxt-sub install pg --file ./pasarguard-nexusnet.html    # PasarGuard
 
 ### دانلود و به‌روزرسانی
 
-با اجرای `sudo nxt-sub update` مدیر و تمام قالب‌های نصب‌شدهٔ نکسوس‌نت از شاخهٔ `main` همین مخزن به‌روز می‌شوند. مدیر یک کامیت را انتخاب می‌کند، مقدار SHA-256 فایل‌ها را بررسی می‌کند و پیش از جایگزینی، تنظیمات و فونت را اعمال می‌کند. برای انتخاب نسخهٔ خاص، شناسهٔ کامل کامیت را وارد کنید.
+دستور `sudo nxt-sub update` مدیر و فقط قالب‌های نصب‌شده را به‌روز می‌کند. نصب و به‌روزرسانی به محتوای شاخهٔ `main` اعتماد می‌کنند. مدیر در هر اجرا یک کامیت را انتخاب می‌کند، مقدار SHA-256 هر فایل را بررسی می‌کند و تنظیمات و فونت ذخیره‌شده را اعمال می‌کند. برای نصب از یک نسخهٔ مشخص، در پوشهٔ مخزن به کامیت دلخواه بروید و از `--ref` استفاده کنید. برای نصب آفلاین یک قالب از `--file` استفاده کنید.
 
 ```bash
 commit=$(git rev-parse HEAD)
 sudo nxt-sub install both --ref "$commit"
 sudo nxt-sub update --ref "$commit"
-sudo nxt-sub --ref "$commit"
+sudo nxt-sub install xui --file ./xui-nexusnet.html
+sudo nxt-sub install pg --file ./pasarguard-nexusnet.html
 ```
 
-برای ارتقای نصب قبلی، یک بار نصب‌کنندهٔ محلی جدید را اجرا کنید. تنظیمات قبلی به‌صورت داده خوانده می‌شوند. لوگوی اختیاری را روی همان مبدأ صفحهٔ اشتراک میزبانی کنید، مثلاً در مسیر /logo.png.
+برای نصب آفلاین، در هر اجرا فقط یک پنل را انتخاب کنید. لوگوی اختیاری را روی همان مبدأ صفحهٔ اشتراک میزبانی کنید، مثلاً در مسیر `/logo.png`.
 
 ---
 
@@ -124,6 +125,7 @@ sudo nxt-sub --ref "$commit"
 | دستور | کارش |
 |---|---|
 | `sudo nxt-sub` | منوی تعاملی: نصب، برند و متن‌ها، بکاپ، دکتر، حذف، آپدیت |
+| `nxt-sub install` | انتخاب پنل و نصب از شاخهٔ `main` |
 | `nxt-sub install xui\|pg\|both` | نصب یا آپدیت قالب (`--file` و `--ref` هم داره) |
 | `nxt-sub set <key> <value>` | تغییر یک تنظیم (اعتبارسنجی و اعمال فوری) |
 | `nxt-sub get <key>` · `nxt-sub config` | خوندن یک تنظیم / همه |

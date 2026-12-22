@@ -52,18 +52,18 @@
 
 > Requirements: Linux, Bash, sha256sum, root access for installation, and an existing 3x-ui or PasarGuard panel. Remote downloads also require curl or wget.
 
-Install or replace the manager from the reviewed commit. Run the command as a regular user from a directory where you can create the checkout.
+For a fresh manager installation, use Git and run the following command as a regular user in a writable directory. If you already have the one-command updater, run `sudo nxt-sub update` once instead.
 
 ```bash
-git clone https://github.com/OneLegChicken/NexusNet-Sub.git nexusnet-sub-reviewed && git -C nexusnet-sub-reviewed checkout --detach 76479c21cea47bee0744804c32d9ecfe33db824f && sudo bash nexusnet-sub-reviewed/install.sh
+git clone https://github.com/OneLegChicken/NexusNet-Sub.git nexusnet-sub-reviewed && git -C nexusnet-sub-reviewed checkout --detach 76ec638a2628e2aa0c5bc3effba49c98649740eb && sudo bash nexusnet-sub-reviewed/install.sh
 ```
 
-To install a theme from the same checkout, run:
+Run `sudo nxt-sub install` to choose a panel, or pick one command below. Each downloads the latest theme from `OneLegChicken/NexusNet-Sub` on `main` without a commit hash.
 
 ```bash
-cd nexusnet-sub-reviewed
-sudo nxt-sub install xui --file ./xui-nexusnet.html          # 3x-ui
-sudo nxt-sub install pg --file ./pasarguard-nexusnet.html    # PasarGuard
+sudo nxt-sub install xui    # 3x-ui
+sudo nxt-sub install pg     # PasarGuard
+sudo nxt-sub install both   # Both panels
 ```
 
 <details>
@@ -84,16 +84,17 @@ Both templates embed [B Nazanin Regular 2.01](https://www.fontyab.com/download?i
 
 ### Downloads and updates
 
-Run `sudo nxt-sub update` to update the manager and all installed NexusNet themes. This trusts the current contents of this fork’s `main` branch. The manager resolves one commit, checks SHA-256 for each download, and reapplies saved settings and fonts before replacing files. Uninstalled panels are skipped. To select a specific snapshot, use a full commit SHA as shown below.
+Run `sudo nxt-sub update` to update the manager and only the themes already installed. Both install and update trust this fork’s `main` branch. Each command resolves one commit, verifies SHA-256 for each download, and reapplies saved settings and fonts. To pin a version, check out the desired commit in your local repository and use `--ref`. For offline installation, use `--file` with one panel at a time.
 
 ```bash
 commit=$(git rev-parse HEAD)
 sudo nxt-sub install both --ref "$commit"
 sudo nxt-sub update --ref "$commit"
-sudo nxt-sub --ref "$commit"  # open the interactive menu with downloads enabled
+sudo nxt-sub install xui --file ./xui-nexusnet.html
+sudo nxt-sub install pg --file ./pasarguard-nexusnet.html
 ```
 
-For an existing installation, run the new local installer once to replace the old manager. Existing settings are read as data. Host any optional logo on the same origin as the subscription page, such as /logo.png.
+Host any optional logo on the same origin as the subscription page, such as `/logo.png`.
 
 ---
 
@@ -110,6 +111,7 @@ Everything the page shows can be changed from the terminal, and **every change i
 | Command | What it does |
 |---|---|
 | `sudo nxt-sub` | Interactive menu: install, brand & texts, backups, doctor, uninstall, update |
+| `nxt-sub install` | Choose a panel and install from `main` |
 | `nxt-sub install xui\|pg\|both` | Install or update a theme (`--file`, `--ref` supported) |
 | `nxt-sub set <key> <value>` | Change one setting (validated and applied right away) |
 | `nxt-sub get <key>` · `nxt-sub config` | Read one / all settings |
