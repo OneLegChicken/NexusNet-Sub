@@ -80,7 +80,7 @@ It writes `subscription/index.html` inside your `CUSTOM_TEMPLATES_DIRECTORY` (de
 
 ### Persian font
 
-Both templates use IranNastaliq 2 for Persian script when the font is available. If your license permits web hosting, serve the version 2.001 TTF from the [Fontyab download](https://www.fontyab.com/1861/irannastaliq2.html) at `/fonts/irannastaliq2.ttf` on the same origin as the subscription page. Set the response content type to `font/ttf`. The file is optional, and the page falls back to system fonts while it loads or if it is unavailable.
+Both templates use B Nazanin for Persian. If your license permits embedding, save the regular [FontYab TTF](https://www.fontyab.com/580/b_nazanin.html) as `/etc/nxt-sub/b-nazanin.ttf` (root-owned, mode 0644) before installing the theme. Otherwise the template tries a locally installed B Nazanin, then `/fonts/b-nazanin.ttf` on your site, then system fonts.
 
 ### Downloads and updates
 
@@ -135,11 +135,11 @@ Everything the page shows can be changed from the terminal, and **every change i
 | `lang` | `fa` · `en` | Default language for first-time visitors |
 | `theme` | `auto` · `dark` · `light` | Default theme for first-time visitors |
 | `pgcells` | `xui` · `simple` | PasarGuard stat cells (see below) |
-| `fasize` | `140` | IranNastaliq glyph size as a percentage. Range 100–160, default 125. |
+| `fasize` | `140` | B Nazanin glyph size as a percentage. Range 100–160, default 125. |
 
 Update the manager and use `sudo nxt-sub set fasize 140`, or choose **Brand & texts → Persian font size**. Changing the size keeps the existing embedded font. Restart 3x-ui if the subscription page still shows the previous size.
 
-Theme updates and reinstalls carry forward an embedded IranNastaliq TTF from the existing NexusNet template and reapply the saved font size. Update the manager first so it can migrate the font before replacing the template.
+Update the manager first. Reinstalling the theme keeps the saved size and any embedded B Nazanin TTF. The server file takes priority. The old IranNastaliq font stays in the theme backup.
 
 ```bash
 sudo nxt-sub set title "NexusNet VIP"

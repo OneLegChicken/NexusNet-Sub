@@ -61,7 +61,7 @@ declare -A DESC=(
   [lang]="Language for first-time visitors: fa or en (visitors can still switch)"
   [theme]="First-visit theme: auto (follow phone), dark or light"
   [pgcells]="xui = same four labels as 3x-ui (PasarGuard sends one total number) · simple (default) = Used / Remaining / Total used / Daily average"
-  [fasize]="IranNastaliq glyph size in percent (100–160, default 125)")
+  [fasize]="B Nazanin glyph size in percent (100–160, default 125)")
 
 reset_cfg_vars(){ PROFILE_TITLE=""; TELEGRAM_BOT=""; SUPPORT_URL=""; RENEW_URL=""; CHANNEL_URL=""; NOTICE=""; FOOTER=""
   ACCENT=""; LOGO_URL=""; LANG_DEFAULT="fa"; THEME_DEFAULT="auto"; PG_CELLS="simple"; FA_SIZE="125"; }
@@ -188,19 +188,32 @@ inject_theme(){ local file="$1" previous="${2:-}"; load_cfg; [[ -f "$file" ]] ||
   local lg="$LOGO_URL" ac="$ACCENT"; logo_ok "$lg" || lg=""; [[ "$ac" =~ ^#[0-9a-fA-F]{6}$ ]] || ac=""
   local json tmp
   json="{\"profileTitle\":$(json_str "$PROFILE_TITLE"),\"supportUrl\":$(json_str "$sup"),\"renewUrl\":$(json_str "$ren"),\"channelUrl\":$(json_str "$ch"),\"accent\":$(json_str "$ac"),\"logo\":$(json_str "$lg"),\"notice\":$(json_str "$NOTICE"),\"footer\":$(json_str "$FOOTER"),\"lang\":$(json_str "$LANG_DEFAULT"),\"theme\":$(json_str "$THEME_DEFAULT"),\"pgCells\":$(json_str "$PG_CELLS")}"
+  local font="$CFG_DIR/b-nazanin.ttf" font64=""
+  if [[ -e "$font" ]] && grep -Fq 'font-family: "B Nazanin";' "$file"; then
+    trusted_config_path "$font"
+    if [[ ! -f "$font" ]] || ! font64="$(base64 -w 0 < "$font")" || [[ "$font64" != AAEA* ]]; then
+      warn "Expected a B Nazanin TrueType file at $font"
+      return 1
+    fi
+  fi
   tmp="$(mktemp)" || return 1
   if ! NXT_JSON="$json" awk -v fa_size="$FA_SIZE" -v read_previous="$read_previous" '
+    BEGIN {
+      if ((getline encoded < "/dev/stdin") > 0 && length(encoded))
+        embedded_src="  src: url(\"data:font/ttf;base64," encoded "\") format(\"truetype\");"
+      close("/dev/stdin")
+    }
     FNR == 1 { in_face=0; is_persian_face=0 }
     { reading_old = read_previous && FILENAME == ARGV[1] }
 
     /^[[:space:]]*@font-face[[:space:]]*\{[[:space:]]*$/ { in_face=1 }
-    in_face && /^[[:space:]]*font-family:[[:space:]]*"IranNastaliq 2";[[:space:]]*$/ { is_persian_face=1 }
+    in_face && /^[[:space:]]*font-family:[[:space:]]*"B Nazanin";[[:space:]]*$/ { is_persian_face=1 }
 
     # Carry over the TTF source only. The new template supplies all CSS and CSP.
     reading_old && is_persian_face && /^[[:space:]]*src:.*data:/ {
       if ($0 !~ /^[[:space:]]*src:[[:space:]]*url\("data:font\/ttf;base64,[A-Za-z0-9+\/]+=?=?"\)[[:space:]]*format\("truetype"\);[[:space:]]*$/)
         exit 1
-      embedded_src=$0
+      if (!embedded_src) embedded_src=$0
     }
 
     in_face && /^[[:space:]]*\}[[:space:]]*$/ {
@@ -234,7 +247,7 @@ inject_theme(){ local file="$1" previous="${2:-}"; load_cfg; [[ -f "$file" ]] ||
     END {
       if (!config_written || skip_config || (embedded_src && (!font_copied || !font_policy))) exit 1
     }
-  ' "${inputs[@]}" > "$tmp"; then
+  ' "${inputs[@]}" <<< "$font64" > "$tmp"; then
     rm -f -- "$tmp"
     warn "could not apply settings or carry over the embedded font to $file"
     return 1
