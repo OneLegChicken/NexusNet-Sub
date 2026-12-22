@@ -59,7 +59,7 @@
 </div>
 
 ```bash
-git clone https://github.com/OneLegChicken/NexusNet-Sub.git nexusnet-sub-reviewed && git -C nexusnet-sub-reviewed checkout --detach 654ad60158e18c1101d88450400f1e284f4b7da0 && sudo bash nexusnet-sub-reviewed/install.sh
+git clone https://github.com/OneLegChicken/NexusNet-Sub.git nexusnet-sub-reviewed && git -C nexusnet-sub-reviewed checkout --detach 79077ea01dd4aa1640f4c97e3adfaff54532eee4 && sudo bash nexusnet-sub-reviewed/install.sh
 ```
 
 <div dir="rtl">
