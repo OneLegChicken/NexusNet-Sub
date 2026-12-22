@@ -28,7 +28,7 @@
 | ⏱ **Live countdown** | Days · hours · minutes · seconds, ticking. Jalali (Persian) dates. A plain-language headline: *"Only 5 days left"*, *"75% of your data left"*. |
 | ⚡ **One-tap import** | Detects Android / iOS / Windows / macOS / Linux and offers the right app first (Happ, Hiddify, V2Box, v2rayNG). Per-app **Install** and **Add** buttons. |
 | 📱 **Mobile-first** | Light / dark / auto theme, fa / en, reduced-motion aware, pinch-zoom allowed, icon buttons have labels. Tested from 360 px up. |
-| 🔌 **Works offline** | Zero third-party requests: no Google Fonts, no Font Awesome CDN, no QR CDN. Icons are inline SVG, the QR generator is built in, the optional logo and Persian web font load from the subscription page’s own origin. |
+| 🔌 **Works offline** | Zero third-party requests: no Google Fonts, no Font Awesome CDN, no QR CDN. Icons are inline SVG, the QR generator is built in, the Persian font is embedded and the optional logo loads from the subscription page’s own origin. |
 | 🖥 **Terminal manager** | `nxt-sub` — install, update, roll back, re-brand (title, bot, support, renew, channel, notice, accent, logo…) without touching a file. |
 | 🔒 **Safe by design** | All dynamic text is escaped, URL schemes are validated, settings are JSON-escaped on injection (never evaluated as code), downloads are checksum-verified, every change makes a backup. |
 
@@ -80,7 +80,7 @@ It writes `subscription/index.html` inside your `CUSTOM_TEMPLATES_DIRECTORY` (de
 
 ### Persian font
 
-Both templates use B Nazanin for Persian. If your license permits embedding, save the regular [FontYab TTF](https://www.fontyab.com/580/b_nazanin.html) as `/etc/nxt-sub/b-nazanin.ttf` (root-owned, mode 0644) before installing the theme. Otherwise the template tries a locally installed B Nazanin, then `/fonts/b-nazanin.ttf` on your site, then system fonts.
+Both templates embed [B Nazanin Regular 2.01](https://www.fontyab.com/download?id=1740) (© 2000 Borna Rayaneh). The manager downloads and verifies the complete template including the font. No separate upload or browser font request is needed. An existing root-owned `/etc/nxt-sub/b-nazanin.ttf` takes priority. The font remains subject to its own terms.
 
 ### Downloads and updates
 
