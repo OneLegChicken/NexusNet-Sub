@@ -61,8 +61,8 @@ body=S("body.html").replace("<!--NXT_ICONS-->",icons)
 body=re.sub(r"\[\[i:([a-z0-9-]+)\]\]",lambda m:'<svg class="i" aria-hidden="true"><use href="#i-%s"/></svg>'%m.group(1),body)
 def page(title,data):
     js=S("main.js").replace("/*@@DATA@@*/",data).replace("/*@@JALALI@@*/",blk("JALALI")).replace("/*@@APPS@@*/",blk("APPS")).replace("/*@@HOSTX@@*/",blk("HOSTX")).replace("/*@@APP_ICONS@@*/",_app_icons())
-    return ('<!DOCTYPE html>\n<html lang="fa" dir="rtl" data-theme="dark">\n<head>\n<meta charset="UTF-8"/>\n<meta name="referrer" content="no-referrer">\n<meta http-equiv="Content-Security-Policy" content="img-src \'self\' data:; connect-src \'self\'; font-src \'self\'">\n'
-      '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>\n<meta name="color-scheme" content="dark light"/>\n<meta name="theme-color" content="#020617"/>\n'
+    return ('<!DOCTYPE html>\n<html lang="fa" dir="rtl" data-theme="dark">\n<head>\n<meta charset="UTF-8"/>\n'
+      '<meta name="referrer" content="no-referrer">\n<meta http-equiv="Content-Security-Policy" content="base-uri \'none\'; object-src \'none\'; frame-src \'none\'; form-action \'none\'; connect-src \'self\'; worker-src \'none\'; script-src-attr \'none\'; img-src \'self\' data:; font-src \'self\' data:">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>\n<meta name="color-scheme" content="dark light"/>\n<meta name="theme-color" content="#020617"/>\n'
       '<!-- NexusNet-Sub v%s -->\n<link rel="icon" href="%s"/>\n<title>%s</title>\n<style>\n%s\n</style>\n</head>\n<body>\n%s\n<script>\n%s\n</script>\n<script>\n%s\n%s\n</script>\n</body>\n</html>\n')%(VERSION,FAV,title,css,body,qr,FONT,js)
 def _app_icons():
     import glob,base64,io

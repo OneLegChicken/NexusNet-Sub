@@ -10,7 +10,7 @@
 ![version](https://img.shields.io/badge/version-3.6.3-22d3ee?style=for-the-badge&labelColor=0b1220)
 ![panels](https://img.shields.io/badge/3x--ui%20%C2%B7%20PasarGuard-supported-2563eb?style=for-the-badge&labelColor=0b1220)
 ![cdn](https://img.shields.io/badge/CDN-none-10b981?style=for-the-badge&labelColor=0b1220)
-![size](https://img.shields.io/badge/single%20file-~120%20KB-f59e0b?style=for-the-badge&labelColor=0b1220)
+![size](https://img.shields.io/badge/single%20file-~100%20KB-f59e0b?style=for-the-badge&labelColor=0b1220)
 ![lang](https://img.shields.io/badge/fa%20%C2%B7%20en-RTL%20ready-a855f7?style=for-the-badge&labelColor=0b1220)
 
 **English** · [فارسی](README.fa.md)
@@ -28,7 +28,7 @@
 | ⏱ **Live countdown** | Days · hours · minutes · seconds, ticking. Jalali (Persian) dates. A plain-language headline: *"Only 5 days left"*, *"75% of your data left"*. |
 | ⚡ **One-tap import** | Detects Android / iOS / Windows / macOS / Linux and offers the right app first (Happ, Hiddify, V2Box, v2rayNG). Quick Add shows two apps when available. PasarGuard can supply its own list, with per-app **Install** and **Add** buttons. |
 | 📱 **Mobile-first** | Light / dark / auto theme, fa / en, reduced-motion aware, pinch-zoom allowed, icon buttons have labels. Tested from 360 px up. |
-| 🔌 **Works offline** | Zero third-party requests: no Google Fonts, no Font Awesome CDN, no QR CDN. Icons are inline SVG, the QR generator is built in, the optional logo and Persian web font load from the subscription page’s own origin. |
+| 🔌 **Works offline** | Zero third-party requests: no Google Fonts, no Font Awesome CDN, no QR CDN. Icons are inline SVG, the QR generator is built in, the Persian font is embedded and the optional logo loads from the subscription page’s own origin. |
 | 🖥 **Terminal manager** | `nxt-sub` — install, update, roll back, re-brand (title, bot, support, renew, channel, notice, accent, logo…) without touching a file. |
 | 🔒 **Safe by design** | All dynamic text is escaped, URL schemes are validated, settings are JSON-escaped on injection (never evaluated as code), downloads are checksum-verified, every change makes a backup. |
 
@@ -52,18 +52,20 @@
 
 > Requirements: Linux, Bash, sha256sum, root access for installation, and an existing 3x-ui or PasarGuard panel. Remote downloads also require curl or wget.
 
-Install or replace the manager from the reviewed commit. Run the command as a regular user from a directory where you can create the checkout.
+For a fresh install, run this one-liner with Git and sudo. It downloads the current `main` branch to a private temporary directory, prints the commit ID, verifies the installer and manager, then removes the checkout. If your manager already supports automatic updates, use `sudo nxt-sub update` instead.
+
+**Trust requirement** — This runs code from `OneLegChicken/NexusNet-Sub` as root. The checksums come from the same commit and cannot protect against a compromised branch. For manual review, check out a commit you trust, inspect `install.sh` and `nxt-sub`, then run `sudo bash ./install.sh` there.
 
 ```bash
-git clone https://github.com/OneLegChicken/NexusNet-Sub.git nexusnet-sub-reviewed && git -C nexusnet-sub-reviewed checkout --detach 6e8d763632eabf29a3b73721c903a44498b671e2 && sudo bash nexusnet-sub-reviewed/install.sh
+sudo -H bash -euo pipefail -c 'd=$(mktemp -d /tmp/nxt-sub.XXXXXXXXXX); trap "rm -rf -- $d" EXIT; cd "$d"; git clone --quiet --depth 1 --single-branch --branch main --no-tags https://github.com/OneLegChicken/NexusNet-Sub.git .; git rev-parse HEAD; grep -Ex "[0-9a-f]{64}  install[.]sh" SHA256SUMS | sha256sum --strict -c -; bash ./install.sh'
 ```
 
-To install a theme from the same checkout, run:
+Run `sudo nxt-sub install` to choose a panel, or pick one command below. Each downloads the latest theme from `OneLegChicken/NexusNet-Sub` on `main` without a commit hash.
 
 ```bash
-cd nexusnet-sub-reviewed
-sudo nxt-sub install xui --file ./xui-nexusnet.html          # 3x-ui
-sudo nxt-sub install pg --file ./pasarguard-nexusnet.html    # PasarGuard
+sudo nxt-sub install xui    # 3x-ui
+sudo nxt-sub install pg     # PasarGuard
+sudo nxt-sub install both   # Both panels
 ```
 
 <details>
@@ -80,20 +82,21 @@ It writes `subscription/index.html` inside your `CUSTOM_TEMPLATES_DIRECTORY` (de
 
 ### Persian font
 
-Both templates use IranNastaliq 2 for Persian script when the font is available. If your license permits web hosting, serve the version 2.001 TTF from the [Fontyab download](https://www.fontyab.com/1861/irannastaliq2.html) at `/fonts/irannastaliq2.ttf` on the same origin as the subscription page. Set the response content type to `font/ttf`. The file is optional, and the page falls back to system fonts while it loads or if it is unavailable.
+Both templates embed [B Nazanin Regular 2.01](https://www.fontyab.com/download?id=1740) (© 2000 Borna Rayaneh). The manager downloads and verifies the complete template including the font. No separate upload or browser font request is needed. An existing root-owned `/etc/nxt-sub/b-nazanin.ttf` takes priority. The font remains subject to its own terms.
 
 ### Downloads and updates
 
-Use the full 40-character SHA of a reviewed commit in [this fork](https://github.com/OneLegChicken/NexusNet-Sub). Branch names, tags, and alternate download hosts are unsupported. The manager stops if a download or its SHA-256 entry is missing or fails verification.
+Run `sudo nxt-sub update` to update the manager and only the themes already installed. Both install and update trust this fork’s `main` branch. Each command resolves one commit, verifies SHA-256 for each download, and reapplies saved settings and fonts. To pin a version, check out the desired commit in your local repository and use `--ref`. For offline installation, use `--file` with one panel at a time.
 
 ```bash
 commit=$(git rev-parse HEAD)
 sudo nxt-sub install both --ref "$commit"
 sudo nxt-sub update --ref "$commit"
-sudo nxt-sub --ref "$commit"  # open the interactive menu with downloads enabled
+sudo nxt-sub install xui --file ./xui-nexusnet.html
+sudo nxt-sub install pg --file ./pasarguard-nexusnet.html
 ```
 
-For an existing installation, run the new local installer once to replace the old manager. Existing settings are read as data. Host any optional logo on the same origin as the subscription page, such as /logo.png.
+Host any optional logo on the same origin as the subscription page, such as `/logo.png`.
 
 ---
 
@@ -110,6 +113,7 @@ Everything the page shows can be changed from the terminal, and **every change i
 | Command | What it does |
 |---|---|
 | `sudo nxt-sub` | Interactive menu: install, brand & texts, backups, doctor, uninstall, update |
+| `nxt-sub install` | Choose a panel and install from `main` |
 | `nxt-sub install xui\|pg\|both` | Install or update a theme (`--file`, `--ref` supported) |
 | `nxt-sub set <key> <value>` | Change one setting (validated and applied right away) |
 | `nxt-sub get <key>` · `nxt-sub config` | Read one / all settings |
@@ -117,7 +121,7 @@ Everything the page shows can be changed from the terminal, and **every change i
 | `nxt-sub restore xui\|pg` | Roll back to the last backup |
 | `nxt-sub doctor` | Diagnose permissions, `.env`, template paths, versions, connectivity |
 | `nxt-sub fix` | Auto-fix the common problems the doctor finds |
-| `nxt-sub status` · `update` · `version` | Overview · self-update with a commit SHA · version |
+| `nxt-sub status` · `update` · `version` | Overview · update manager and installed themes · version |
 
 ### What you can customize
 
@@ -134,11 +138,12 @@ Everything the page shows can be changed from the terminal, and **every change i
 | `logo` | `/logo.png` | Square logo next to the title |
 | `lang` | `fa` · `en` | Default language for first-time visitors |
 | `theme` | `auto` · `dark` · `light` | Default theme for first-time visitors |
-| `fasize` | `140` | IranNastaliq glyph size as a percentage. Range 100–160, default 125. |
+| `pgcells` | `xui` · `simple` | PasarGuard stat cells (see below) |
+| `fasize` | `140` | B Nazanin glyph size as a percentage. Range 100–160, default 125. |
 
 Update the manager and use `sudo nxt-sub set fasize 140`, or choose **Brand & texts → Persian font size**. Changing the size keeps the existing embedded font. Restart 3x-ui if the subscription page still shows the previous size.
 
-Theme updates and reinstalls carry forward an embedded IranNastaliq TTF from the existing NexusNet template and reapply the saved font size. Update the manager first so it can migrate the font before replacing the template.
+Update the manager first. Reinstalling the theme keeps the saved size and any embedded B Nazanin TTF. The server file takes priority. The old IranNastaliq font stays in the theme backup.
 
 ```bash
 sudo nxt-sub set title "NexusNet VIP"
@@ -155,7 +160,8 @@ Both panels share the same layout. They differ only in the data the panel hands 
 | | 3x-ui (Sanaei) | PasarGuard |
 |---|---|---|
 | Download / Upload | ✅ separate numbers | ❌ one total number only |
-| Stat cells | Downloaded · Uploaded · Used · Remaining | Used · Remaining · Total used · Daily average |
+| Stat cells | Downloaded · Uploaded · Used · Remaining | Same four labels (`pgcells=xui`): *Downloaded* shows the total used, *Uploaded* shows `—` |
+| Alternative | – | `pgcells=simple` (default): Used · Remaining · Total used and Daily average when available |
 | Status | enabled / expiry / quota | real status (`active`, `limited`, `expired`, `disabled`, `on_hold`) |
 
 

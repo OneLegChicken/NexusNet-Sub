@@ -1,8 +1,6 @@
-[Uploading CHANGELOG.md…]()
 # Changelog
 
 ## 3.6.3
-- Integrated upstream template changes with fork-pinned downloads, required checksums, IranNastaliq and saved font settings, and the corrected import links.
 - **Quick add (افزودن سریع) now shows exactly two apps per OS** (Android, iOS, Windows, macOS, Linux, …):
   - two recommended apps from PasarGuard → both are shown;
   - one recommended app → it is shown plus one random app of the same OS;
@@ -27,7 +25,10 @@
 ## 3.6.0
 - **PasarGuard apps now come from the panel**: reads `Settings → Subscription → Applications` (`apps`), including name, icon URL, Persian/English description, Install download link and one-tap Add link. Recommended apps are starred and shown first. The built-in list is used only when the panel has no apps.
 - **Fixed empty configs on PasarGuard**: if the panel sends no `links`, the theme automatically fetches `<sub-url>/links` (same origin) and renders the configs. If that is disabled too, it shows a clear hint with Retry and Copy sub link buttons instead of an empty box.
+- **Fixed PasarGuard status/date/info parsing**: status is read from `.value` as well as plain strings, `#debug` no longer leaks into copied sub links, and `announce_url` adds a “More” link in the notice bar.
 - **Nicer UI**: richer glass cards and hero glow, hover/press feedback, improved app rows with descriptions and icons, styled empty states, and an updated Apps screenshot (`docs/apps_pg.png`).
+- **Terminal can no longer get stuck uninstalled**: `install.sh` now installs the bundled `nxt-sub` when run from the extracted zip (works offline), automatically tries the `Themes`, `Template`, `main` and `master` branches for online installs, stores bundled themes in `/usr/local/share/nxt-sub`, and `nxt-sub` falls back to those bundled files when the network is unavailable.
+- **`nxt-sub` fixes**: `SUBSCRIPTION_PAGE_TEMPLATE` is added when missing, install errors now stop with a clear message, `doctor`/`status` detect panels correctly, and `--ref` updates all download URLs.
 - Added `bun build.mjs` as a no-Python build option (same output as `python3 build.py`).
 - Added `UPLOAD-GUIDE.fa.md` with ready GitHub description, topics and upload steps.
 

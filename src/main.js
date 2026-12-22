@@ -166,7 +166,7 @@ function renderTraffic(){
   const d=num(TV.downloadByte),u=num(TV.uploadByte),tot=num(TV.totalByte),used=d+u,unl=tot<=0,left=unl?0:Math.max(0,tot-used);
   const rem=unl?100:Math.max(0,Math.min(100,left/tot*100));
   $("limit").textContent=unl?"∞":bytes(tot);
-  if(SPLIT){setCell("c1","download",t("down"),d);setCell("c2","upload",t("up"),u);setCell("c3","chart-simple",t("used"),used);setCell("c4","battery-three-quarters",t("left"),unl?"∞":left,true)}
+  if(SPLIT||CONFIG.pgCells==="xui"){setCell("c1","download",t("down"),d);setCell("c2","upload",t("up"),SPLIT?u:"—");setCell("c3","chart-simple",t("used"),used);setCell("c4","battery-three-quarters",t("left"),unl?"∞":left,true)}
   else{/* PasarGuard reports one total number only (no download/upload split) */
     const cr=pdate(TV.created),days=cr?Math.max(1,(Date.now()-cr.getTime())/864e5):0,lf=num(TV.lifetime);
     const cells=[["chart-simple",t("used"),used,false],["battery-three-quarters",t("left"),unl?"∞":left,true]];
@@ -296,7 +296,7 @@ function fetchPanelLinks(force){
   url.pathname=url.pathname.replace(/\/+$/,"")+"/links";
   url.hash="";
   linksLoading=true;renderList();
-  fetch(url.href,{cache:"no-store",redirect:"error",headers:{"Accept":"text/plain, */*"}})
+  fetch(url.href,{mode:"same-origin",referrerPolicy:"no-referrer",cache:"no-store",redirect:"error",headers:{"Accept":"text/plain, */*"}})
     .then(r=>r.ok?r.text():Promise.reject(new Error("bad status")))
     .then(txt=>{const got=parseLinksText(txt);if(got.length)links=got;linksLoading=false;renderList()})
     .catch(()=>{linksLoading=false;renderList()})}

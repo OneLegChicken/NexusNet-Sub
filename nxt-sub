@@ -60,11 +60,11 @@ declare -A DESC=(
   [logo]="Same-origin image path or HTTPS URL (PNG/SVG/WebP)"
   [lang]="Language for first-time visitors: fa or en (visitors can still switch)"
   [theme]="First-visit theme: auto (follow phone), dark or light"
-  [pgcells]="Legacy PasarGuard setting. Current templates show Used, Remaining, Total used, and Daily average."
-  [fasize]="IranNastaliq glyph size in percent (100–160, default 125)")
+  [pgcells]="xui = same four labels as 3x-ui (PasarGuard sends one total number) · simple (default) = Used / Remaining / Total used / Daily average"
+  [fasize]="B Nazanin glyph size in percent (100–160, default 125)")
 
 reset_cfg_vars(){ PROFILE_TITLE=""; TELEGRAM_BOT=""; SUPPORT_URL=""; RENEW_URL=""; CHANNEL_URL=""; NOTICE=""; FOOTER=""
-  ACCENT=""; LOGO_URL=""; LANG_DEFAULT="fa"; THEME_DEFAULT="auto"; PG_CELLS="xui"; FA_SIZE="125"; }
+  ACCENT=""; LOGO_URL=""; LANG_DEFAULT="fa"; THEME_DEFAULT="auto"; PG_CELLS="simple"; FA_SIZE="125"; }
 # Decode the assignments produced by Bash printf %q without evaluating them.
 decode_setting(){
   local raw="$1" escape ansi=0
@@ -175,7 +175,7 @@ json_str(){
 
 swatch(){ [[ -n "$M" && "$1" =~ ^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$ ]] && printf '\033[48;2;%d;%d;%dm  \033[0m ' "0x${BASH_REMATCH[1]}" "0x${BASH_REMATCH[2]}" "0x${BASH_REMATCH[3]}"; return 0; }
 
-inject_theme(){ local file="$1" previous="${2:-}"; load_cfg; [[ -f "$file" ]] || return 1
+inject_theme(){ local file="$1" previous="${2:-}"; load_cfg; [[ -f "$file" && ! -L "$file" ]] || return 1
   local read_previous=0
   local -a inputs=("$file")
   if is_theme "$previous"; then
@@ -188,19 +188,32 @@ inject_theme(){ local file="$1" previous="${2:-}"; load_cfg; [[ -f "$file" ]] ||
   local lg="$LOGO_URL" ac="$ACCENT"; logo_ok "$lg" || lg=""; [[ "$ac" =~ ^#[0-9a-fA-F]{6}$ ]] || ac=""
   local json tmp
   json="{\"profileTitle\":$(json_str "$PROFILE_TITLE"),\"supportUrl\":$(json_str "$sup"),\"renewUrl\":$(json_str "$ren"),\"channelUrl\":$(json_str "$ch"),\"accent\":$(json_str "$ac"),\"logo\":$(json_str "$lg"),\"notice\":$(json_str "$NOTICE"),\"footer\":$(json_str "$FOOTER"),\"lang\":$(json_str "$LANG_DEFAULT"),\"theme\":$(json_str "$THEME_DEFAULT"),\"pgCells\":$(json_str "$PG_CELLS")}"
+  local font="$CFG_DIR/b-nazanin.ttf" font64=""
+  if [[ -e "$font" ]] && grep -Fq 'font-family: "B Nazanin";' "$file"; then
+    trusted_config_path "$font"
+    if [[ ! -f "$font" ]] || ! font64="$(base64 -w 0 < "$font")" || [[ "$font64" != AAEA* ]]; then
+      warn "Expected a B Nazanin TrueType file at $font"
+      return 1
+    fi
+  fi
   tmp="$(mktemp)" || return 1
   if ! NXT_JSON="$json" awk -v fa_size="$FA_SIZE" -v read_previous="$read_previous" '
+    BEGIN {
+      if ((getline encoded < "/dev/stdin") > 0 && length(encoded))
+        embedded_src="  src: url(\"data:font/ttf;base64," encoded "\") format(\"truetype\");"
+      close("/dev/stdin")
+    }
     FNR == 1 { in_face=0; is_persian_face=0 }
     { reading_old = read_previous && FILENAME == ARGV[1] }
 
     /^[[:space:]]*@font-face[[:space:]]*\{[[:space:]]*$/ { in_face=1 }
-    in_face && /^[[:space:]]*font-family:[[:space:]]*"IranNastaliq 2";[[:space:]]*$/ { is_persian_face=1 }
+    in_face && /^[[:space:]]*font-family:[[:space:]]*"B Nazanin";[[:space:]]*$/ { is_persian_face=1 }
 
     # Carry over the TTF source only. The new template supplies all CSS and CSP.
     reading_old && is_persian_face && /^[[:space:]]*src:.*data:/ {
       if ($0 !~ /^[[:space:]]*src:[[:space:]]*url\("data:font\/ttf;base64,[A-Za-z0-9+\/]+=?=?"\)[[:space:]]*format\("truetype"\);[[:space:]]*$/)
         exit 1
-      embedded_src=$0
+      if (!embedded_src) embedded_src=$0
     }
 
     in_face && /^[[:space:]]*\}[[:space:]]*$/ {
@@ -234,7 +247,7 @@ inject_theme(){ local file="$1" previous="${2:-}"; load_cfg; [[ -f "$file" ]] ||
     END {
       if (!config_written || skip_config || (embedded_src && (!font_copied || !font_policy))) exit 1
     }
-  ' "${inputs[@]}" > "$tmp"; then
+  ' "${inputs[@]}" <<< "$font64" > "$tmp"; then
     rm -f -- "$tmp"
     warn "could not apply settings or carry over the embedded font to $file"
     return 1
@@ -250,6 +263,10 @@ inject_theme(){ local file="$1" previous="${2:-}"; load_cfg; [[ -f "$file" ]] ||
 # ───────────────────────── network / files ─────────────────────────
 # A full commit ID makes the payload and its manifest refer to the same snapshot.
 require_remote_ref(){
+  if [[ -z "$REF" ]]; then
+    REF="$(resolve_main)" || die "cannot resolve GitHub main; retry later or use --ref"
+    [[ "$REF" =~ ^[0-9a-fA-F]{40}$ ]] || die "invalid GitHub main commit"
+  fi
   [[ "$REF" =~ ^[0-9a-fA-F]{40}$ ]] || die "pass --ref with a full 40-character commit SHA from OneLegChicken/NexusNet-Sub"
   command -v sha256sum >/dev/null 2>&1 || die "sha256sum is required for downloads"
   BASE="https://raw.githubusercontent.com/OneLegChicken/NexusNet-Sub/${REF,,}"
@@ -259,7 +276,7 @@ fetch(){
   if command -v curl >/dev/null 2>&1; then
     curl -q -fsS --proto '=https' --retry 3 --connect-timeout 15 --max-time 90 "$1" -o "$2"
   elif command -v wget >/dev/null 2>&1; then
-    wget -q --max-redirect=0 -T 90 -O "$2" "$1"
+    wget --no-config -q --max-redirect=0 -T 90 -O "$2" "$1"
   else
     die "curl or wget required"
   fi
@@ -292,6 +309,7 @@ get_theme(){ local tmp; THEME_TMP=""
   THEME_TMP="$tmp"; }
 backup(){
   local f="$1"
+  [[ ! -L "$f" ]] || return 1
   [[ -f "$f" ]] || return 0
   cp -a -- "$f" "${f}.bak.$(date +%Y%m%d%H%M%S.%N)" || return 1
   ok "backup saved"
@@ -303,6 +321,7 @@ backup(){
 place(){
   local src="$1" dest="$2" dir staged
   [[ -f "$src" ]] || die "temp file missing"
+  [[ ! -L "$dest" ]] || { rm -f -- "$src"; die "refusing symlink: $dest"; }
   dir="$(dirname -- "$dest")"
   if ! mkdir -p -- "$dir" || ! staged="$(mktemp -- "$dir/.nxt-theme.XXXXXX")"; then
     rm -f -- "$src"
@@ -319,7 +338,7 @@ place(){
 
 # ───────────────────────── panels ─────────────────────────
 theme_ver(){ [[ -f "$1" ]] && grep -o 'NexusNet-Sub v[0-9.]*' "$1" 2>/dev/null | head -1 | sed 's/NexusNet-Sub //'; return 0; }
-is_theme(){ [[ -f "$1" ]] && grep -q "$MARK" "$1" 2>/dev/null; }
+is_theme(){ [[ -f "$1" && ! -L "$1" ]] && grep -q "$MARK" "$1" 2>/dev/null; }
 pg_tpl_dir(){ local cur=""; [[ -f "$PG_ENV" ]] && cur="$(grep -E '^CUSTOM_TEMPLATES_DIRECTORY=' "$PG_ENV" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d "\"'")"; printf '%s' "${cur:-$PG_DEFAULT_TPL}"; }
 pg_file(){ printf '%s/subscription/index.html' "$(pg_tpl_dir | sed 's:/*$::')"; }
 env_get(){ [[ -f "$PG_ENV" ]] && grep -E "^$1=" "$PG_ENV" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d "\"'"; return 0; }
@@ -330,7 +349,7 @@ restart_hint(){ [[ -n "${NXT_STDIN:-}" ]] && return 0
     pg)  command -v pasarguard >/dev/null 2>&1 && confirm "  Restart PasarGuard now?" && pasarguard restart >/dev/null 2>&1 && ok "PasarGuard restarted";;
   esac; return 0; }
 install_xui(){ get_theme xui-nexusnet.html; place "$THEME_TMP" "$XUI_FILE"; info "In 3x-ui set  ${W}Sub Theme Directory = ${XUI_DIR}/${N}"; restart_hint xui; }
-install_pg(){ local f; f="$(pg_file)"; get_theme pasarguard-nexusnet.html; place "$THEME_TMP" "$f"
+install_pg(){ local f; [[ ! -L "$PG_ENV" ]] || die "refusing symlink: $PG_ENV"; f="$(pg_file)"; get_theme pasarguard-nexusnet.html; place "$THEME_TMP" "$f"
   if [[ -f "$PG_ENV" ]]; then
     [[ -n "$(env_get CUSTOM_TEMPLATES_DIRECTORY)" ]] || { echo "CUSTOM_TEMPLATES_DIRECTORY=\"$(pg_tpl_dir)/\"" >> "$PG_ENV"; ok "added CUSTOM_TEMPLATES_DIRECTORY to $PG_ENV"; }
     local cur; cur="$(env_get SUBSCRIPTION_PAGE_TEMPLATE)"
@@ -383,7 +402,13 @@ settings_menu(){ while true; do
 # ───────────────────────── backups / uninstall / doctor ─────────────────────────
 list_backups(){ ls -1t "$XUI_FILE".bak.* "$(pg_file)".bak.* 2>/dev/null; return 0; }
 restore_file(){ local f="$1" b="${2:-}"; [[ -n "$b" ]] || b="$(ls -1t "${f}".bak.* 2>/dev/null | head -1)"
-  [[ -n "$b" && -f "$b" ]] || { warn "no backup for $f"; return 1; }; cp -a "$b" "$f"; ok "restored $b"; }
+  [[ -n "$b" && -f "$b" && ! -L "$b" && ! -L "$f" ]] || { warn "no regular backup or destination for $f"; return 1; }
+  local staged
+  staged="$(mktemp -- "${f%/*}/.nxt-restore.XXXXXXXXXX")" || return 1
+  if ! install -m 644 -- "$b" "$staged" || ! mv -fT -- "$staged" "$f"; then
+    rm -f -- "$staged"; warn "could not restore $f"; return 1
+  fi
+  ok "restored $b"; }
 backups_menu(){ while true; do
     [[ -t 1 ]] && clear; banner; echo -e "  ${W}Backups & restore${N}  ${M}(newest 3 per file are kept)${N}\n"
     mapfile -t BK < <(list_backups); local i=1 b
@@ -413,7 +438,7 @@ doctor(){ local bad=0 f v perm
   else chk warn "theme not installed"; fi
   echo -e "\n  ${B}PasarGuard${N}"; f="$(pg_file)"
   if [[ -f "$PG_ENV" ]]; then chk ok ".env found ($PG_ENV)"; v="$(env_get SUBSCRIPTION_PAGE_TEMPLATE)"
-    if [[ -z "$v" || "$v" == "subscription/index.html" ]]; then chk ok "SUBSCRIPTION_PAGE_TEMPLATE = ${v:-default}"; else chk bad "SUBSCRIPTION_PAGE_TEMPLATE = $v (theme is subscription/index.html)"; fi
+    if [[ "$v" == "subscription/index.html" ]]; then chk ok "SUBSCRIPTION_PAGE_TEMPLATE = ${v:-default}"; else chk bad "SUBSCRIPTION_PAGE_TEMPLATE = $v (theme is subscription/index.html)"; fi
     if [[ -n "$(env_get CUSTOM_TEMPLATES_DIRECTORY)" ]]; then chk ok "CUSTOM_TEMPLATES_DIRECTORY = $(env_get CUSTOM_TEMPLATES_DIRECTORY)"; else chk warn "CUSTOM_TEMPLATES_DIRECTORY not set in .env"; fi
   else chk warn ".env not found at $PG_ENV"; fi
   if [[ -f "$f" ]]; then
@@ -430,10 +455,10 @@ doctor(){ local bad=0 f v perm
   fi
   hr; if (( bad )); then echo -e "  ${R}${bad} problem(s) found${N}"; else echo -e "  ${G}all good${N}"; fi; return 0; }
 
-fix_all(){ local f n=0; f="$(pg_file)"
+fix_all(){ [[ ! -L "$PG_ENV" ]] || die "refusing symlink: $PG_ENV"; local f n=0; f="$(pg_file)"
   for x in "$XUI_FILE" "$f"; do [[ -f "$x" ]] && is_theme "$x" && [[ "$(stat -c %a "$x")" != 644 ]] && { chmod 644 "$x"; ok "chmod 644 $x"; n=1; }; done
   if [[ -f "$PG_ENV" ]]; then local v; v="$(env_get SUBSCRIPTION_PAGE_TEMPLATE)"
-    if [[ -n "$v" && "$v" != "subscription/index.html" ]]; then backup "$PG_ENV"; env_set SUBSCRIPTION_PAGE_TEMPLATE "subscription/index.html"; ok "SUBSCRIPTION_PAGE_TEMPLATE -> subscription/index.html"; n=1; fi
+    if [[ "$v" != "subscription/index.html" ]]; then backup "$PG_ENV"; env_set SUBSCRIPTION_PAGE_TEMPLATE "subscription/index.html"; ok "SUBSCRIPTION_PAGE_TEMPLATE -> subscription/index.html"; n=1; fi
     [[ -n "$(env_get CUSTOM_TEMPLATES_DIRECTORY)" ]] || { is_theme "$f" && { echo "CUSTOM_TEMPLATES_DIRECTORY=\"$(pg_tpl_dir)/\"" >> "$PG_ENV"; ok "added CUSTOM_TEMPLATES_DIRECTORY"; n=1; }; }
   fi
   (( n )) && { info "restart the panel to apply:  x-ui restart  /  pasarguard restart"; } || info "nothing to fix"; return 0; }
@@ -446,43 +471,85 @@ status_box(){ load_cfg; local f v
   echo -e "\n  ${W}Brand${N}"; kv "Title" "${PROFILE_TITLE:-${M}(panel name)${N}}"; kv "Bot" "${TELEGRAM_BOT:+@${TELEGRAM_BOT#@}}"
   kv "Renew" "${RENEW_URL:-$([[ -n $TELEGRAM_BOT ]] && echo "t.me/${TELEGRAM_BOT#@}")}"; kv "Accent" "$(swatch "${ACCENT:-}")${ACCENT:-default}"; hr; }
 
-self_update(){
-  local tmp
-  require_remote_ref
-  tmp="$(mktemp)" || die "cannot create temporary file"
-  info "updating from $BASE/nxt-sub"
-  if ! fetch "$BASE/nxt-sub" "$tmp" || ! verify_sum "$tmp" nxt-sub ||
-     ! head -1 "$tmp" | grep -Fxq '#!/usr/bin/env bash' || ! bash -n "$tmp"; then
-    rm -f -- "$tmp"
-    die "update aborted"
+resolve_main(){
+  local url="https://api.github.com/repos/OneLegChicken/NexusNet-Sub/commits/main"
+  local accept="Accept: application/vnd.github.sha"
+  if command -v curl >/dev/null 2>&1; then
+    curl -q -fsS --proto '=https' --retry 2 --connect-timeout 15 --max-time 60 -H "$accept" "$url"
+  elif command -v wget >/dev/null 2>&1; then
+    wget --no-config -q --max-redirect=0 -T 60 --header="$accept" -O - "$url"
+  else
+    return 1
   fi
-  if ! install -m 755 -- "$tmp" /usr/local/bin/nxt-sub; then
-    rm -f -- "$tmp"
-    die "could not install nxt-sub"
-  fi
-  if [[ -f /usr/bin/nxt-sub ]] && ! install -m 755 -- "$tmp" /usr/bin/nxt-sub; then
-    rm -f -- "$tmp"
-    die "could not replace the previous copy in /usr/bin"
-  fi
-  rm -f -- "$tmp"
-  ok "nxt-sub $(/usr/local/bin/nxt-sub version)"
 }
 
-install_menu(){ echo -e "\n  ${W}Install / update theme${N}\n   ${B}1${N}) 3x-ui (Sanaei)   ${B}2${N}) PasarGuard   ${B}3${N}) both   ${B}0${N}) back"
+self_update() (
+  local work pg i name dest mode tmp changed=0
+  local -a names=(nxt-sub) paths=(/usr/local/bin/nxt-sub) staged=()
+  [[ -z "$LOCAL_FILE" ]] || die "--file is only for theme installation"
+  require_remote_ref
+  info "Updating from OneLegChicken/NexusNet-Sub @ $REF"
+  work="$(mktemp -d)" || die "cannot create update directory"
+  trap 'for tmp in "${staged[@]}"; do rm -f -- "$tmp"; done; rm -rf -- "$work"' EXIT
+  trap 'exit 1' HUP INT TERM
+  if [[ -f /usr/bin/nxt-sub && ! /usr/bin/nxt-sub -ef /usr/local/bin/nxt-sub ]]; then
+    paths+=(/usr/bin/nxt-sub); names+=(nxt-sub)
+  fi
+  pg="$(pg_file)"
+  if is_theme "$XUI_FILE"; then paths+=("$XUI_FILE"); names+=(xui-nexusnet.html); fi
+  if is_theme "$pg"; then paths+=("$pg"); names+=(pasarguard-nexusnet.html); fi
+
+  # Verify and personalize everything before replacing any installed file.
+  for i in "${!paths[@]}"; do
+    name="${names[i]}"; dest="${paths[i]}"
+    if [[ ! -f "$work/$name" ]]; then
+      fetch "$BASE/$name" "$work/$name" && verify_sum "$work/$name" "$name" ||
+        die "cannot verify $name; nothing installed"
+    fi
+    if [[ "$name" == nxt-sub ]]; then
+      mode=755
+      head -1 "$work/$name" | grep -Fxq '#!/usr/bin/env bash' && bash -n "$work/$name" ||
+        die "invalid manager"
+    else
+      mode=644
+      is_theme "$work/$name" || die "invalid template: $name"
+    fi
+    tmp="$(mktemp -- "${dest%/*}/.nxt-update.XXXXXX")" || die "cannot stage $dest"
+    staged+=("$tmp")
+    install -m "$mode" -- "$work/$name" "$tmp" || die "cannot stage $name"
+    if [[ "$name" != nxt-sub ]]; then
+      inject_theme "$tmp" "$dest" || die "cannot apply settings to $name"
+    fi
+  done
+  for i in "${!paths[@]}"; do
+    dest="${paths[i]}"; tmp="${staged[i]}"
+    if cmp -s -- "$tmp" "$dest"; then info "Already current: $dest"; continue; fi
+    if [[ "${names[i]}" != nxt-sub ]]; then backup "$dest" || die "cannot back up $dest"; fi
+    mv -fT -- "$tmp" "$dest" || die "cannot replace $dest"
+    ok "Updated $dest"
+    changed=1
+  done
+  (( changed )) || ok "Already up to date"
+  return 0
+)
+
+install_menu(){ local REF="$REF" BASE="$BASE"
+  echo -e "\n  ${W}Install / update theme${N}\n   ${B}1${N}) 3x-ui (Sanaei)   ${B}2${N}) PasarGuard   ${B}3${N}) both   ${B}0${N}) back"
   case "$(ask "  ➜ ")" in 1) install_xui;; 2) install_pg;; 3) [[ -z "$LOCAL_FILE" ]] || die "use --file with one panel at a time"; install_xui; install_pg;; *) return 0;; esac; }
 
 usage(){ cat <<EOF
 NexusNet Sub Manager v${VERSION}
 
   sudo nxt-sub                          interactive menu
-  nxt-sub install xui|pg|both --ref <commit SHA>
+  nxt-sub install                       choose a panel (default source: main)
+  nxt-sub install xui|pg|both [--ref <commit SHA>]
   nxt-sub install xui|pg --file <local template>
   nxt-sub set <key> <value>             change a setting (applied instantly)
   nxt-sub get <key>  |  nxt-sub config  show settings
   nxt-sub apply                         re-apply settings to installed themes
   nxt-sub restore xui|pg                roll back to the last backup
   nxt-sub doctor | fix | status | version
-  nxt-sub update --ref <commit SHA>
+  nxt-sub update [--ref <commit SHA>]   manager and installed themes (default: main)
 
 keys: ${KEYS[*]}
 EOF
@@ -499,7 +566,7 @@ key_ok(){ local k; for k in "${KEYS[@]}"; do [[ "$k" == "$1" ]] && return 0; don
 case "${1:-}" in
   version|-v|--version) echo "$VERSION"; exit 0;;
   help|-h|--help) usage; exit 0;;
-  install) need_root; case "${2:-}" in xui|3xui) install_xui;; pg|pasarguard) install_pg;; both) [[ -z "$LOCAL_FILE" ]] || die "use --file with one panel at a time"; install_xui; install_pg;; *) die "usage: nxt-sub install xui|pg|both";; esac; exit 0;;
+  install) need_root; case "${2:-}" in "") install_menu;; xui|3xui) install_xui;; pg|pasarguard) install_pg;; both) [[ -z "$LOCAL_FILE" ]] || die "use --file with one panel at a time"; install_xui; install_pg;; *) die "usage: nxt-sub install [xui|pg|both]";; esac; exit 0;;
   restore) need_root; case "${2:-}" in xui|3xui) restore_file "$XUI_FILE";; pg|pasarguard) restore_file "$(pg_file)";; *) die "usage: nxt-sub restore xui|pg";; esac; exit $?;;
   set) need_root; k="${2:-}"; key_ok "$k" || die "unknown key '$k'. keys: ${KEYS[*]}"; v="${*:3}"; [[ "$k" == bot ]] && v="${v#@}"
        check_val "$k" "$v" || exit 1; load_cfg; printf -v "${VAR[$k]}" '%s' "$v"; save_cfg; ok "$k saved"; apply_all; exit 0;;
@@ -509,7 +576,7 @@ case "${1:-}" in
   doctor) doctor; exit 0;;
   fix) need_root; fix_all; exit 0;;
   status) banner; status_box; exit 0;;
-  update) need_root; self_update; exit 0;;
+  update) need_root; self_update; exit $?;;
   "") ;; *) usage; exit 1;;
 esac
 
@@ -522,10 +589,10 @@ while true; do
    ${B}3${N}  Backups & restore
    ${B}4${N}  Doctor ${M}(find problems)${N}
    ${B}5${N}  Uninstall
-   ${B}6${N}  Update nxt-sub
+   ${B}6${N}  Update manager and installed themes
    ${B}0${N}  Exit
 MENU
   case "$(ask "  ➜ ")" in
-    1) install_menu; pause;; 2) settings_menu;; 3) backups_menu;; 4) doctor; [[ -n "${NXT_STDIN:-}" ]] || { confirm "  Try to auto-fix permissions / .env?" && fix_all; }; pause;; 5) uninstall_menu; pause;; 6) self_update; pause;;
+    1) install_menu; pause;; 2) settings_menu;; 3) backups_menu;; 4) doctor; [[ -n "${NXT_STDIN:-}" ]] || { confirm "  Try to auto-fix permissions / .env?" && fix_all; }; pause;; 5) uninstall_menu; pause;; 6) self_update && exit 0; pause;;
     0|q|Q) echo; exit 0;; *) warn "invalid choice";; esac
 done

@@ -100,7 +100,7 @@ function page(title, data) {
 <head>
 <meta charset="UTF-8"/>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="img-src 'self' data:; connect-src 'self'; font-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; connect-src 'self'; worker-src 'none'; script-src-attr 'none'; img-src 'self' data:; font-src 'self' data:">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="color-scheme" content="dark light"/>
 <meta name="theme-color" content="#020617"/>
