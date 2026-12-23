@@ -16,7 +16,8 @@ open("src/icons.html","w").write('<!-- Icons: Font Awesome Free 7 (CC BY 4.0, ht
 # QR bundle
 V="/usr/lib/node_modules/npm/node_modules/qrcode-terminal/vendor/QRCode"
 order=["QRMode","QRErrorCorrectLevel","QRMath","QRMaskPattern","QRPolynomial","QRUtil","QRRSBlock","QRBitBuffer","QR8bitByte","index"]
-out=["/* QRCode for JavaScript (c) 2009 Kazuhiko Arase, MIT license — http://www.d-project.com/ */","var QRC=(function(){var M={};function R(n){return M[n.replace('./','')]}"]
+notices=open("THIRD_PARTY_NOTICES.txt",encoding="utf8").read().strip()
+out=["/*!\n"+notices+"\n*/","var QRC=(function(){var M={};function R(n){return M[n.replace('./','')]}"]
 for f in order:
     code=open(f"{V}/{f}.js").read()
     code=re.sub(r'^\s*//.*$','',code,flags=re.M)

@@ -28,6 +28,8 @@ def verify():
     subprocess.run(["node", "--check", "src/main.js"], cwd=ROOT, check=True)
     for name in PAGES:
         html = (ROOT / name).read_text(encoding="utf-8")
+        for credit in ("Borna Rayaneh", "Fonticons, Inc.", "Kazuhiko Arase", "Permission is hereby granted"):
+            require(credit in html, f"{name}: missing credit {credit}")
         for marker in ('name="referrer" content="no-referrer"', "base-uri 'none'",
                        "object-src 'none'", "form-action 'none'", "connect-src 'self'",
                        "script-src-attr 'none'", "img-src 'self' data:", "font-src 'self' data:",

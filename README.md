@@ -189,5 +189,7 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## 🙏 Credits
 
+See [third-party notices](THIRD_PARTY_NOTICES.txt) for the bundled icons, QR code and font. These notices apply only to their respective components.
+
 - Icons: [Font Awesome Free](https://fontawesome.com/license/free) (CC BY 4.0), inlined as SVG.
 - QR code generator: © Kazuhiko Arase, MIT — <http://www.d-project.com/>.
