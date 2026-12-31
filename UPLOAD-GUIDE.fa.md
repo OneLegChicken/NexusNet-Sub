@@ -4,7 +4,7 @@
 
 </div>
 
-این راهنما برای آپلود نسخه‌ی **3.6.3** روی اکانت گیت‌هاب نوشته شده تا توضیحات، عکس‌ها و نصب ترمینال همه درست کار کنند.
+این راهنما برای آپلود نسخه‌ی **3.6.4** روی اکانت گیت‌هاب نوشته شده تا توضیحات، عکس‌ها و نصب ترمینال همه درست کار کنند.
 
 ---
 
@@ -37,7 +37,7 @@
 2. اگر مخزن از قبل هست، واردش شو.
 3. روی **Add file ← Upload files** بزن.
 4. تمام فایل‌ها و پوشه‌های **داخل** `NexusNet-Sub` را بکش و رها کن (پوشه‌های `src` و `docs` هم باید آپلود شوند).
-5. در قسمت Commit message بنویس: `Release 3.6.3` و روی **Commit changes** بزن.
+5. در قسمت Commit message بنویس: `Release 3.6.4` و روی **Commit changes** بزن.
 
 اگر خواستی با Git آپلود کنی:
 
@@ -45,7 +45,7 @@
 cd NexusNet-Sub
 git init
 git add .
-git commit -m "NexusNet Sub 3.6.3"
+git commit -m "NexusNet Sub 3.6.4"
 git branch -M main
 git remote add origin https://github.com/USERNAME/NexusNet-Sub.git
 git push -u origin main
@@ -95,9 +95,9 @@ git push -u origin main
 ## ۵) انتشار نسخه (Release)
 
 1. در گیت‌هاب برو به **Releases ← Draft a new release**.
-2. Tag: `v3.6.3` · Title: `NexusNet Sub 3.6.3`.
-3. فایل `NexusNet-Sub-3.6.3.zip` را پیوست کن.
-4. توضیحات Release را از `CHANGELOG.md` بخش 3.6.3 کپی کن.
+2. Tag: `v3.6.4` · Title: `NexusNet Sub 3.6.4`.
+3. فایل `NexusNet-Sub-3.6.4.zip` را پیوست کن.
+4. توضیحات Release را از `CHANGELOG.md` بخش 3.6.4 کپی کن.
 
 ---
 

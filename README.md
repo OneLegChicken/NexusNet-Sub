@@ -7,7 +7,7 @@
 
 **Beautiful, fast, CDN-free subscription pages for [3x-ui (Sanaei)](https://github.com/MHSanaei/3x-ui) and [PasarGuard](https://github.com/PasarGuard/panel)**
 
-![version](https://img.shields.io/badge/version-3.6.3-22d3ee?style=for-the-badge&labelColor=0b1220)
+![version](https://img.shields.io/badge/version-3.6.4-22d3ee?style=for-the-badge&labelColor=0b1220)
 ![panels](https://img.shields.io/badge/3x--ui%20%C2%B7%20PasarGuard-supported-2563eb?style=for-the-badge&labelColor=0b1220)
 ![cdn](https://img.shields.io/badge/CDN-none-10b981?style=for-the-badge&labelColor=0b1220)
 ![size](https://img.shields.io/badge/single%20file-~100%20KB-f59e0b?style=for-the-badge&labelColor=0b1220)
